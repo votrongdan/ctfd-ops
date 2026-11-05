@@ -1,0 +1,2 @@
+# Local recovery copies can include secrets and database contents.
+/.backups/
