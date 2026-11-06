@@ -2,6 +2,14 @@
 
 Tài liệu này hướng dẫn cài đặt và triển khai hoàn chỉnh hệ thống ctfd-ops. Mục tiêu là người có kiến thức Linux và Docker cơ bản có thể clone repository và dựng được hệ thống hoạt động.
 
+Các đường dẫn bắt đầu bằng `src/` được tính từ **thư mục gốc repository** (nơi có `README.md`). Mỗi đoạn có lệnh `cd` sẽ ghi rõ thư mục bắt đầu; các lệnh Docker Compose vận hành hệ thống chạy trong `src/CTFd/` với project name `ctfd`.
+
+- [Hướng dẫn sử dụng và demo 5 tính năng](usage.md)
+- [Sao lưu và quay lại phiên bản trước](rollback.md)
+- [Hướng dẫn Challenge Templates](../challenge-templates/README.md)
+
+Nếu đang dùng bản demo đã cấu hình, bắt đầu từ mục 5; không cần khởi tạo lại Swarm, tài khoản admin hay challenge.
+
 ---
 
 ## 1. Yêu cầu hệ thống
@@ -12,7 +20,7 @@ Tài liệu này hướng dẫn cài đặt và triển khai hoàn chỉnh hệ 
 |---|---|
 | Hệ điều hành | Linux (Ubuntu 20.04+ / Debian 11+ khuyến nghị) |
 | Docker Engine | Phiên bản hỗ trợ Docker Swarm |
-| Docker Compose | v2 (tích hợp sẵn trong Docker Engine mới) |
+| Docker Compose | Plugin v2, gọi bằng `docker compose` |
 | Git | Để clone repository |
 
 ### Phần mềm tùy chọn (cho challenge deployment)
@@ -40,7 +48,7 @@ Tài liệu này hướng dẫn cài đặt và triển khai hoàn chỉnh hệ 
 
 ### 2.1. Cài đặt Docker
 
-Nếu chưa có Docker, cài đặt theo hướng dẫn chính thức: https://docs.docker.com/engine/install/
+Nếu chưa có Docker, cài đặt theo [hướng dẫn chính thức](https://docs.docker.com/engine/install/), bao gồm plugin Docker Compose.
 
 Kiểm tra Docker đã hoạt động:
 
@@ -54,14 +62,15 @@ docker compose version
 CTFd-Whale sử dụng Docker Swarm để orchestrate challenge containers. Đây là bước **bắt buộc**.
 
 ```bash
-# Khởi tạo Swarm (trên máy hiện tại làm manager node)
+docker info --format '{{.Swarm.LocalNodeState}}'
+# Chỉ chạy lệnh dưới nếu Swarm chưa active:
 docker swarm init
 ```
 
 Gắn label cho node (Whale sử dụng label để chọn node khi tạo container):
 
 ```bash
-docker node update --label-add "name=linux-1" $(docker node ls -q)
+docker node update --label-add "name=linux-1" "$(docker info --format '{{.Swarm.NodeID}}')"
 ```
 
 > **Giải thích**: Whale cấu hình mặc định tìm node với label `name=linux-1`. Giá trị này phải khớp với config `whale:docker_swarm_nodes` trong CTFd (mặc định: `linux-1`).
@@ -74,22 +83,24 @@ CTFd container cần truy cập Docker socket để quản lý challenge contain
 ls -la /var/run/docker.sock
 ```
 
-Ghi nhận GID của group `docker`:
+Ghi nhận GID sở hữu Docker socket:
 
 ```bash
-getent group docker | cut -d: -f3
+stat -c '%g' /var/run/docker.sock
 ```
 
-> **Quan trọng**: `docker-compose.yml` cấu hình `group_add: ["973"]`. Nếu GID của group `docker` trên hệ thống khác `973`, bạn cần sửa giá trị này trong `docker-compose.yml` (dòng `group_add`). Đây là GID cần thiết để container CTFd có quyền đọc/ghi Docker socket.
+> **Quan trọng**: `src/CTFd/docker-compose.yml` cấu hình `group_add: ["973"]`. Nếu GID của socket trên hệ thống khác `973`, sửa `group_add` thành GID vừa kiểm tra. Đây là GID cần thiết để container CTFd có quyền truy cập Docker socket.
 
 ---
 
 ## 3. Clone Repository
 
 ```bash
-git clone https://github.com/votrongdan/ctfd-ops.git
-cd ctfd-ops
+git clone https://github.com/votrongdan/Ultimate-CTF-Platform.git
+cd Ultimate-CTF-Platform
 ```
+
+Hướng dẫn áp dụng cho phiên bản có thư mục `src/CTFd/`. Trên máy demo, bản này nằm ở nhánh local `codex/restructure-src-docs`; mở terminal tại repo hiện có, không cần clone lại. Một clone từ GitHub chỉ có cấu trúc mới sau khi các commit cấu trúc lại được đưa lên remote. Mã nguồn CTFd nằm ở `src/CTFd/`, template ở `src/challenge-templates/`, challenge ở `src/challenges/`; hướng dẫn nằm ở `src/docs/`. Thư mục `references/` dành sẵn cho tài liệu tham khảo và hiện để trống.
 
 ---
 
@@ -97,7 +108,7 @@ cd ctfd-ops
 
 ### 4.1. Docker Compose
 
-File: `CTFd/docker-compose.yml`
+File: `src/CTFd/docker-compose.yml`
 
 Các biến môi trường chính (service `ctfd`):
 
@@ -107,7 +118,9 @@ Các biến môi trường chính (service `ctfd`):
 | `REDIS_URL` | `redis://cache:6379` | Connection string tới Redis |
 | `WORKERS` | `1` | Số Gunicorn workers (khuyến nghị giữ 1 cho Whale) |
 | `REVERSE_PROXY` | `true` | Cho CTFd biết đang chạy sau reverse proxy |
-| `SECRET_KEY` | *(tự sinh)* | Secret key cho session. Nên set cố định cho production |
+| `SECRET_KEY` | Đọc `.ctfd_secret_key` nếu có; nếu không thì tự sinh | Secret key cho session. Giữ khóa cố định để phiên đăng nhập tồn tại qua restart |
+
+Compose bind-mount mã nguồn ở chế độ chỉ đọc. Nếu dựng mới và chưa có `.ctfd_secret_key`, cấu hình `SECRET_KEY` cố định hoặc tạo file khóa trong `src/CTFd/` với quyền đọc cho user chạy CTFd (UID 1001). Giữ khóa đang có khi nâng cấp; xem [hướng dẫn sao lưu](rollback.md).
 
 **Credentials MariaDB** (service `db`):
 
@@ -132,7 +145,7 @@ group_add:
 
 FRP chịu trách nhiệm route traffic từ bên ngoài tới challenge containers.
 
-**FRP Server** — File: `CTFd/conf/frp/frps.ini`
+**FRP Server** — File: `src/CTFd/conf/frp/frps.ini`
 
 ```ini
 [common]
@@ -149,7 +162,7 @@ subdomain_host = 127.0.0.1.nip.io
 | `token` | Token xác thực giữa frps và frpc. **Phải giống nhau** ở cả 2 file |
 | `subdomain_host` | Domain suffix cho HTTP challenges. `127.0.0.1.nip.io` phù hợp cho development |
 
-**FRP Client** — File: `CTFd/conf/frp/frpc.ini`
+**FRP Client** — File: `src/CTFd/conf/frp/frpc.ini`
 
 ```ini
 [common]
@@ -169,7 +182,7 @@ admin_port = 7400
 
 ### 4.3. Nginx
 
-File: `CTFd/conf/nginx/http.conf`
+File: `src/CTFd/conf/nginx/http.conf`
 
 Cấu hình mặc định proxy tất cả traffic từ port 80 tới CTFd (:8000). Thường không cần sửa đổi trừ khi cần thêm HTTPS.
 
@@ -177,18 +190,24 @@ Cấu hình mặc định proxy tất cả traffic từ port 80 tới CTFd (:800
 
 ## 5. Khởi động hệ thống
 
+Từ thư mục gốc repository:
+
 ```bash
-cd CTFd
-docker compose up -d
+cd src/CTFd
+docker compose -p ctfd config --quiet
+docker compose -p ctfd up -d
 ```
+
+Lần đầu, Compose build image CTFd nếu chưa có image phù hợp. Sau khi đổi dependency hoặc Dockerfile, dùng lệnh rebuild ở mục 5.1. Project name `ctfd` giữ tên network như `ctfd_frp_containers`; nếu triển khai đang dùng tên khác, giữ nguyên tên đó và cập nhật cấu hình Whale tương ứng.
 
 Kiểm tra tất cả services đã chạy:
 
 ```bash
-docker compose ps
+docker compose -p ctfd ps -a
 ```
 
 Kết quả mong đợi: 6 services đều ở trạng thái `Up`:
+
 - `ctfd`
 - `nginx`
 - `db`
@@ -201,10 +220,29 @@ Kết quả mong đợi: 6 services đều ở trạng thái `Up`:
 Kiểm tra logs nếu có lỗi:
 
 ```bash
-docker compose logs ctfd
-docker compose logs frpc
-docker compose logs frps
+docker compose -p ctfd logs --tail=100 ctfd frpc frps
+curl -I http://localhost:8000/login
+curl -I http://localhost/login
 ```
+
+Hai URL phải trả phản hồi HTTP của CTFd (trang login hoặc chuyển hướng setup nếu chưa cấu hình), không phải lỗi `502`/`500`.
+
+### 5.1. Chạy lại, dừng và rebuild
+
+Các lệnh sau chạy **trong `src/CTFd/`**:
+
+| Thao tác | Lệnh |
+|---|---|
+| Chạy lại hệ thống | `docker compose -p ctfd up -d` |
+| Dừng các service Compose, giữ container/network/dữ liệu | `docker compose -p ctfd stop` |
+| Khởi động lại service CTFd sau khi sửa Python | `docker compose -p ctfd restart ctfd` |
+| Build lại sau khi sửa dependency hoặc Dockerfile | `docker compose -p ctfd build ctfd` rồi `docker compose -p ctfd up -d` |
+| Áp dụng đường dẫn bind mount mới sau khi chuyển repo | `docker compose -p ctfd up -d --force-recreate` |
+| Xem log gần nhất | `docker compose -p ctfd logs --tail=100 ctfd` |
+
+`stop` chỉ dừng stack Compose; instance challenge được Whale tạo bằng Docker Swarm vẫn là service riêng. Trước khi dừng demo, dùng **Destroy this instance** hoặc trang **Whale → Instances** để thu hồi instance không còn dùng.
+
+Dữ liệu nằm trong `src/CTFd/.data/`; Git không lưu thư mục này hay `.ctfd_secret_key`. Khi cần quay lại cấu trúc cũ, làm theo [rollback.md](rollback.md), bao gồm đổi lại vị trí dữ liệu và recreate bind mount.
 
 ---
 
@@ -224,30 +262,31 @@ Hoàn tất wizard để vào trang admin.
 
 Truy cập **Admin Panel → Plugins → Whale** (hoặc URL: `/plugins/ctfd-whale/admin/settings`).
 
-Các cấu hình quan trọng:
+Các giá trị cần đặt cho bản Compose đi kèm (không phải tất cả đều là mặc định của plugin):
 
-| Config | Giá trị mặc định | Mô tả |
+| Tab / trường trên giao diện | Giá trị cho demo local | Mô tả |
 |---|---|---|
-| Docker API URL | `unix:///var/run/docker.sock` | Đường dẫn tới Docker socket |
-| Swarm Nodes | `linux-1` | Tên label node (phải khớp với label đã gắn ở bước 2.2) |
-| Auto Connect Network | `ctfd_frp-containers` | Tên Docker network cho challenge containers |
-| FRP API URL | `http://frpc:7400` | URL tới FRP client admin API |
-| FRP HTTP Domain Suffix | `127.0.0.1.nip.io` | Domain suffix cho HTTP challenges |
-| FRP HTTP Port | `8001` | Port của FRP HTTP vhost |
-| FRP Direct IP Address | `127.0.0.1` | IP hiển thị cho người chơi khi dùng direct/TCP redirect |
-| Direct Port Minimum | `10000` | Port range bắt đầu |
-| Direct Port Maximum | `10100` | Port range kết thúc |
-| Docker Timeout | `3600` | Thời gian sống container (giây) |
+| Docker → API URL | `unix:///var/run/docker.sock` | Đường dẫn tới Docker socket |
+| Docker → Swarm Nodes | `linux-1` | Tên label node (phải khớp với label đã gắn ở bước 2.2) |
+| Docker → Auto Connect Network | `ctfd_frp_containers` | Tên Docker network cho challenge containers |
+| Router → Router type | `frp` | Backend dùng trong bản Compose này |
+| Router → API URL | `http://frpc:7400` | URL tới FRP client admin API |
+| Router → Http Domain Suffix | `127.0.0.1.nip.io` | Domain suffix cho HTTP challenges |
+| Router → External Http Port | `8001` | Khớp `vhost_http_port` và port được publish bởi frps |
+| Router → Direct IP Address | `127.0.0.1` | IP hiển thị cho người chơi khi dùng direct/TCP redirect |
+| Router → Direct Minimum Port | `10000` | Port range bắt đầu |
+| Router → Direct Maximum Port | `10100` | Port range kết thúc |
+| Limits → Docker Container Timeout | `3600` | Thời gian sống container (giây) |
 
-> **Lưu ý về Auto Connect Network**: Tên network phụ thuộc vào tên thư mục chứa `docker-compose.yml`. Nếu thư mục tên `CTFd`, network sẽ là `ctfd_frp-containers`. Kiểm tra tên chính xác:
+> **Lưu ý về Auto Connect Network**: Với project `ctfd` và network key `frp_containers`, tên đầy đủ là **`ctfd_frp_containers`** (dấu gạch dưới). Kiểm tra tên chính xác:
 >
 > ```bash
-> docker network ls | grep containers
+> docker network inspect ctfd_frp_containers --format '{{.Name}}'
 > ```
 >
 > Sửa giá trị "Auto Connect Network" cho khớp.
 
-Sau khi cấu hình, trang Whale settings sẽ hiển thị trạng thái checks (Docker API, FRP connection). Tất cả phải pass.
+Nhấn **Submit** để lưu từng nhóm cấu hình, tải lại trang và xử lý các lỗi kết nối được hiển thị. Plugin có thể khởi tạo `External Http Port` thành `8080`; phải đổi thành `8001` cho bản Compose này. Nếu người chơi truy cập từ máy khác, đổi `127.0.0.1` và domain suffix sang IP/domain của máy chủ mà người chơi truy cập được; đồng thời sửa `subdomain_host` trong `frps.ini`.
 
 ---
 
@@ -255,10 +294,10 @@ Sau khi cấu hình, trang Whale settings sẽ hiển thị trạng thái checks
 
 ### 7.1. Build Docker image
 
-Chọn một template hoặc example challenge:
+Từ **thư mục gốc repository**, chọn challenge SQLi mẫu:
 
 ```bash
-cd challenge-templates/sqli-flask-sqlite
+cd src/challenges/sqli-flask-sqlite
 docker build -t template-sqli-flask-sqlite:latest .
 ```
 
@@ -271,50 +310,57 @@ docker image ls | grep sqli
 ### 7.2. Test cục bộ (tùy chọn)
 
 ```bash
-docker run -d -p 8080:80 -e FLAG="flag{test_flag}" template-sqli-flask-sqlite:latest
+docker run --rm -d --name ctfd-sqli-local-test -p 127.0.0.1:8080:80 -e FLAG="flag{test_flag}" template-sqli-flask-sqlite:latest
 ```
 
 Truy cập `http://localhost:8080` để kiểm tra challenge hoạt động. Dừng container sau khi test:
 
 ```bash
-docker stop $(docker ps -q --filter ancestor=template-sqli-flask-sqlite:latest)
+docker stop ctfd-sqli-local-test
 ```
 
 ### 7.3. Deploy qua ctfcli
 
-Cài ctfcli nếu chưa có:
+Cài gói `ctfcli` nếu chưa có; executable của gói là **`ctf`**. Có thể dùng virtual environment riêng:
 
 ```bash
-pip install ctfcli
+python3 -m venv "$HOME/.venvs/ctfd-ctfcli"
+. "$HOME/.venvs/ctfd-ctfcli/bin/activate"
+python -m pip install ctfcli
+ctf --help
 ```
 
-Khởi tạo event (chỉ cần làm 1 lần):
+Từ **thư mục gốc repository**, khởi tạo event nếu chưa có `.ctf/config`:
 
 ```bash
-cd challenges
-ctfcli init
+cd src/challenges
+ctf init --no-git
 # Nhập CTFd URL: http://localhost:8000
-# Nhập Access Token: lấy từ Admin Panel → Settings → Access Tokens
+# Đăng nhập bằng tài khoản admin, lấy token tại Settings → Access Tokens (/settings)
 ```
+
+Nếu `src/challenges/.ctf/config` đã có, kiểm tra `url` và thay `access_token` bằng token của tài khoản admin trên instance của bạn; không chạy lại `ctf init` hoặc dùng token của một bản demo khác. Không chia sẻ token trong tài liệu hay commit mới.
 
 Deploy challenge:
 
 ```bash
-# Từ thư mục challenges/
-ctfcli challenge install <tên-thư-mục-challenge>
+# Chạy trong src/challenges/
+ctf challenge install sqli-flask-sqlite
 ```
 
 Hoặc nếu challenge đã tồn tại, đồng bộ lại:
 
 ```bash
-ctfcli challenge sync <tên-thư-mục-challenge>
+ctf challenge sync sqli-flask-sqlite
 ```
+
+Image đã build ở mục 7.1 phải khớp `extra.docker_image` trong `challenge.yml`. Đối với Swarm nhiều node, image phải có sẵn trên mọi node có thể được chọn, hoặc được push lên registry mà các node truy cập được.
 
 ### 7.4. Kiểm tra per-user container
 
 1. Đăng nhập CTFd bằng tài khoản người chơi (không phải admin)
 2. Mở challenge vừa deploy
-3. Nhấn **"Start Instance"**
+3. Nhấn **Launch an instance**
 4. Chờ container khởi tạo — URL hoặc connection command sẽ xuất hiện
 5. Truy cập challenge qua URL/command hiển thị
 
@@ -322,15 +368,15 @@ ctfcli challenge sync <tên-thư-mục-challenge>
 
 1. Khai thác lỗ hổng trong challenge để lấy flag
 2. Submit flag trên CTFd
-3. Flag là chuỗi ngẫu nhiên dạng `flag{<uuid>}` — khác nhau cho mỗi user
+3. Với **Challenges → Flag Template** mặc định của Whale, flag có dạng `flag{<uuid>}` và khác nhau giữa các instance. Tài khoản A không được chấp nhận flag của instance tài khoản B.
 
 ### 7.6. Kiểm tra port mapping
 
 Kiểm tra port đã được allocate qua admin panel:
 
-**Admin → Plugins → Whale → Containers** (hoặc `/plugins/ctfd-whale/admin/containers`)
+**Admin → Plugins → Whale → Instances** (hoặc `/plugins/ctfd-whale/admin/containers`)
 
-Danh sách containers hiển thị user, challenge, thời gian, và port mapping.
+Danh sách hiển thị user, challenge, thời điểm tạo và số lần gia hạn. Dùng biểu tượng **Access Method** để sao chép thông tin truy cập đã cấp cho instance.
 
 ---
 
@@ -361,10 +407,13 @@ Cú pháp: `<container_port>/<redirect_type>` phân cách bằng dấu phẩy.
 ### 8.2. Kiểm tra multi-port
 
 Sau khi user start instance, giao diện challenge sẽ hiển thị **nhiều access point**:
+
 - HTTP link cho port 8080
 - `nc <ip> <port>` command cho port 22
 
-Kiểm tra port mapping trong admin panel: container sẽ có JSON `ports` chứa mapping `{"22": <allocated_host_port>}`.
+Với dịch vụ SSH, dùng host/port trong dòng `nc` để chạy `ssh ctf@<ip> -p <port>`. Xem [ví dụ Web2SSH](../challenges/web2ssh/README.md) và [quy trình demo](usage.md).
+
+Trong **Whale → Instances**, sao chép **Access Method** của instance và kiểm tra cả link HTTP lẫn dòng TCP.
 
 ---
 
@@ -388,18 +437,18 @@ P003,John Smith
 - **Player ID**: Mã định danh duy nhất cho mỗi người chơi (ví dụ: mã sinh viên)
 - **Name**: Tên hiển thị (hỗ trợ Unicode/tiếng Việt)
 
-Plugin có script tạo file CSV mẫu: `CTFd/CTFd/plugins/ctfd-account-provisioning/create_sample.py`
+Plugin có script tạo file CSV mẫu: `src/CTFd/CTFd/plugins/ctfd-account-provisioning/create_sample.py`.
 
 ### 9.3. Upload và provision
 
-1. Chọn file CSV và cấu hình email domain (mặc định: `ctf.local`)
-2. Nhấn **Upload** — plugin hiển thị preview với username và password đã sinh
+1. Chọn file CSV. Giao diện hiện tại dùng email domain `ctf.local`
+2. Nhấn **Upload & Preview** / **Tải lên & Xem trước** — plugin hiển thị preview với username và password đã sinh
 3. Kiểm tra preview — username có dạng `nguyen_van_an_p001`
-4. Nhấn **Confirm** để tạo tài khoản
+4. Nhấn **Create Accounts** / **Tạo Tài Khoản** để tạo tài khoản
 
 ### 9.4. Download credentials
 
-Sau khi tạo tài khoản thành công, nhấn **Download** để tải file `.docx` chứa credential cards. File này sẵn sàng in và phát cho người chơi.
+Sau khi tạo tài khoản thành công, nhấn **Download Credentials (Word)** / **Tải Về Thông Tin Đăng Nhập (Word)** để tải file `.docx` chứa credential cards. File này sẵn sàng in và phát cho người chơi.
 
 ---
 
@@ -417,12 +466,14 @@ Sau khi tạo tài khoản thành công, nhấn **Download** để tải file `.
 
 ### 10.2. Sử dụng
 
-- **Sessions tab**: Xem danh sách session đang active. Có thể force logout từng session hoặc tất cả session của một user.
-- **Events tab**: Xem security events (multiple_sessions, login_blocked). Có thể resolve event.
+- **Active Sessions**: Xem danh sách session đang active. Có thể force logout từng session hoặc tất cả session của một user.
+- **Security Events**: Xem security events (multiple_sessions, login_blocked). Có thể resolve event.
 
 ---
 
 ## 11. Troubleshooting
+
+Các lệnh `docker compose` trong mục này chạy trong `src/CTFd/`.
 
 ### Docker connection errors
 
@@ -445,7 +496,7 @@ Sau khi tạo tài khoản thành công, nhấn **Download** để tải file `.
 
 ### Container creation failed
 
-**Triệu chứng**: User nhấn "Start Instance" nhưng nhận lỗi "Container creation failed".
+**Triệu chứng**: User nhấn "Launch an instance" nhưng nhận lỗi "Container creation failed".
 
 **Giải pháp**:
 - Kiểm tra Docker image tồn tại: `docker image ls | grep <image-name>`
@@ -460,7 +511,7 @@ Sau khi tạo tài khoản thành công, nhấn **Download** để tải file `.
 **Giải pháp**:
 - Mở rộng port range trong Whale settings (Direct Port Minimum / Maximum)
 - Mở rộng port range trong `docker-compose.yml` (service `frps`, mục `ports`)
-- Kiểm tra container cũ đã được cleanup: **Admin → Whale → Containers**
+- Kiểm tra container cũ đã được cleanup: **Admin → Plugins → Whale → Instances**
 
 ### Challenge không truy cập được
 
@@ -470,4 +521,4 @@ Sau khi tạo tài khoản thành công, nhấn **Download** để tải file `.
 - **HTTP redirect**: Kiểm tra `subdomain_host` trong `frps.ini` và FRP HTTP Domain Suffix trong Whale settings
 - **Direct redirect**: Kiểm tra port range được expose trong `docker-compose.yml` (service `frps`)
 - Kiểm tra ứng dụng trong container bind vào `0.0.0.0` (không phải `127.0.0.1`)
-- Kiểm tra `redirect_port` trong `challenge.yml` khớp với port `EXPOSE` trong Dockerfile
+- Kiểm tra `redirect_port` trong `challenge.yml` khớp với cổng mà dịch vụ bên trong image thực sự lắng nghe; nếu dùng `redirect_rules`, kiểm tra từng rule
