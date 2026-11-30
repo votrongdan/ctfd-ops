@@ -2,7 +2,8 @@ name: "Example SSTI - Signature Gen"
 author: "Admin"
 category: "Web"
 description: |
-  Generate your custom email signature. Don't worry, it's perfectly safe!
+  Preview a corporate signature in a simulated template engine.
+  Find the legacy verification stamp and submit its value while your instance is running.
 value: 500
 type: dynamic_docker
 extra:

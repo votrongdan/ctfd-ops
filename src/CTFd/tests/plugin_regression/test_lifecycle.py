@@ -218,17 +218,30 @@ def test_provision_document_failure_retry_and_expiry(app, admin_client):
 
 
 def test_pool_rebuild_respects_legacy_and_multi(app, user):
-    with app.app_context():
-        ch = wm.DynamicDockerChallenge(name='PoolTest', value=500, category='Test', docker_image='unused', redirect_type='direct', redirect_port=80)
-        db.session.add(ch); db.session.commit()
-        c = wm.WhaleContainer(user.id, ch.id); c.port=19100; c.ports={'22':19101}
-        db.session.add(c); db.session.commit()
-        pool=wc.CacheProvider(app)
-        pool.init_port_sets()
-        free = {int(p) for p in pool.provider.smembers(pool.global_port_key)}
-        assert 19100 not in free and 19101 not in free and 19102 in free
-        db.session.delete(c); db.session.delete(ch); db.session.commit()
-        pool.init_port_sets()
+    docker_utils = importlib.import_module('CTFd.plugins.ctfd-whale.utils.docker')
+    with app.app_context(), patch.object(docker_utils, 'get_docker_client') as client:
+        client.return_value.networks.list.return_value = []
+        challenge = wm.DynamicDockerChallenge(
+            name='PoolTest', value=500, category='Test', docker_image='unused',
+            redirect_type='direct', redirect_port=80,
+        )
+        db.session.add(challenge)
+        db.session.commit()
+        instance = wm.WhaleContainer(user.id, challenge.id)
+        instance.port = 19100
+        instance.ports = {'22': 19101}
+        db.session.add(instance)
+        db.session.commit()
+        pool = wc.CacheProvider(app)
+        try:
+            pool.init_port_sets()
+            free = set(iter(pool.get_available_port, None))
+            assert 19100 not in free and 19101 not in free and 19102 in free
+        finally:
+            db.session.delete(instance)
+            db.session.delete(challenge)
+            db.session.commit()
+            pool.init_port_sets()
 
 
 def test_http_routes_and_legacy_access(app, user):

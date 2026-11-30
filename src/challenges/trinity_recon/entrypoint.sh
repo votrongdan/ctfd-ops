@@ -1,15 +1,20 @@
 #!/bin/sh
+set -eu
+umask 077
 
-# Generate unique flag dynamically via CTFd injected environment variable
-echo "${FLAG:-flag{trinity_recon_test_flag}}" > /home/trinity/flag.txt
+: "${FLAG:?Set FLAG for this instance}"
+printf '%s\n' "$FLAG" > /home/trinity/flag.txt
 chown root:trinity /home/trinity/flag.txt
 chmod 440 /home/trinity/flag.txt
+unset FLAG
 
-# Start SSH daemon in background
-/usr/sbin/sshd -D &
+cd /app
+python provision.py
+if [ ! -f /etc/ssh/ssh_host_ed25519_key ]; then
+    ssh-keygen -q -t ed25519 -N '' -f /etc/ssh/ssh_host_ed25519_key
+fi
+/usr/sbin/sshd -t -f /etc/ssh/trinity_sshd_config
+/usr/sbin/sshd -f /etc/ssh/trinity_sshd_config
 
-# Start FTP daemon in background (Anonymous access, port 2121)
-cd /ftp_data && python3 -m pyftpdlib -p 2121 -d . &
-
-# Start Web application
-cd /app && gunicorn -w 1 -b 0.0.0.0:8080 app:app
+gunicorn --workers 1 --user trinity-archive --group trinity-archive --bind 0.0.0.0:8081 archive:app &
+exec gunicorn --workers 1 --user nobody --group nogroup --bind 0.0.0.0:8080 app:app

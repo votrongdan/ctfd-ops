@@ -2,7 +2,7 @@ name: "Example XSS - Helpdesk"
 author: "Admin"
 category: "Web"
 description: |
-  Check the status of your helpdesk ticket. Wait, did you send a weird link to the admin?
+  Review a proposed change to the helpdesk ticket page. Identify the line that writes a ticket ID into the page and choose a fix that displays it as plain text. Submit the flag from your accepted review.
 value: 500
 type: dynamic_docker
 extra:

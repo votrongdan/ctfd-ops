@@ -5,7 +5,7 @@ author: "Admin"
 # Thể loại challenge (Web, Pwn, Crypto...)
 category: "Web"
 description: |
-  A basic Reflected XSS challenge with an Admin Bot.
+  Review an earlier greeting template. Trace the display name to its source and choose how to render it as HTML text to earn your instance flag.
 # Điểm số mặc định hoặc điểm khởi đầu (nếu dùng dynamic scoring)
 value: 500
 # Loại challenge. Đối với CTFd-Whale, bắt buộc phải là 'dynamic_docker'

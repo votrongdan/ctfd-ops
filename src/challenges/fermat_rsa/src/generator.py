@@ -9,24 +9,20 @@ def generate_challenge():
     flag = raw_flag.encode('utf-8')
     m = bytes_to_long(flag)
     
-    # 2. Generate a 512-bit prime p
-    p = getPrime(512)
+    # Both primes must allow the public exponent to be inverted.
+    e = 65537
+    bits = max(512, (m.bit_length() + 3) // 2)
+    p = getPrime(bits)
+    while (p - 1) % e == 0:
+        p = getPrime(bits)
     
     # 3. Generate a close prime q (sequential search starting right after p)
     q = p + 2
-    if q % 2 == 0:
-        q += 1
-    while not isPrime(q):
+    while (q - 1) % e == 0 or not isPrime(q):
         q += 2
         
     # 4. Compute RSA parameters
     n = p * q
-    e = 65537
-    
-    # Check if flag is too large for modulus
-    if m >= n:
-        raise ValueError("Flag is too long for the generated key size.")
-        
     c = pow(m, e, n)
     
     # 5. Format parameters

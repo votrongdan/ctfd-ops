@@ -1,6 +1,6 @@
 # Hướng Dẫn Sử Dụng Challenge Templates
 
-Tài liệu này cung cấp các hướng dẫn tiêu chuẩn về cách khai thác và phát triển các mẫu thử thách (Challenge Templates) trên hệ thống nền tảng CTF (được tích hợp giữa CTFd, ctfcli và CTFd-Whale).
+Người ra đề dùng các template trong thư mục này để tạo và kiểm thử challenge chạy trên CTFd-Whale. Bảng cuối tài liệu dẫn đến README của từng mẫu và các bài đang dùng trên CTFd.
 
 Template nằm ở `src/challenge-templates/`, challenge đã tùy biến nằm ở `src/challenges/`. Các lệnh có đường dẫn `src/...` dưới đây bắt đầu từ thư mục gốc repository. Trước khi deploy, hoàn thành [hướng dẫn cài đặt](../docs/installation.md); xem thêm [hướng dẫn sử dụng và demo](../docs/usage.md) và [cách sao lưu, hoàn tác](../docs/rollback.md).
 
@@ -30,7 +30,7 @@ template-name/
 - **`Dockerfile`**: Khai báo môi trường vận hành của ứng dụng. Tệp định nghĩa các gói phụ thuộc (như Python, PHP, MariaDB, các thư viện liên quan) và xác định cổng mạng được Expose ra bên ngoài (thông thường là cổng 80).
 - **`entrypoint.sh` (nếu có)**: Kịch bản khởi tạo dịch vụ, tiếp nhận cờ từ biến môi trường `$FLAG` (do Whale truyền vào), và chạy tiến trình chính. Các template Flask hiện tại có thể khởi tạo trực tiếp trong Python.
 - **`schema.sql` (nếu có)**: Chứa các tập lệnh SQL để thiết lập cấu trúc bảng và chèn dữ liệu khởi tạo.
-- **`src/` (Mã nguồn)**: Mã nguồn của ứng dụng Web chứa lỗ hổng bảo mật (vulnerability). Đây là môi trường chính để người chơi thực hiện các thao tác khai thác.
+- **`src/`** chứa ứng dụng mà người chơi mở qua Whale. Ví dụ, mẫu upload có kho tài liệu và trang xem trước, còn mẫu XSS có giao diện review mã và bộ chấm câu trả lời.
 
 ## 4. Hướng dẫn Tùy biến (Customization)
 
@@ -38,7 +38,7 @@ Trong vai trò là người tạo đề, việc chỉnh sửa các tệp tin tro
 
 - **Thay đổi `challenge.yml`**: Cập nhật thông tin hiển thị trên giao diện CTFd. Cần thực thi lệnh `ctf challenge sync <thư-mục-challenge>` từ `src/challenges/` để đồng bộ các cập nhật này lên máy chủ. Việc thay đổi cấu hình Docker image tại đây cũng sẽ tác động trực tiếp đến tiến trình cấp phát của Whale.
 - **Thay đổi `Dockerfile`, `entrypoint.sh` hoặc `schema.sql`**: Tác động đến môi trường hệ thống bên trong container. Bất kỳ thay đổi nào tại các tệp này đều bắt buộc phải đóng gói lại Docker Image (`docker build`).
-- **Thay đổi mã nguồn ứng dụng (`src/`)**: Thay đổi logic nghiệp vụ và bản chất của lỗ hổng bảo mật. Yêu cầu đóng gói lại (rebuild) Docker Image.
+- Khi sửa giao diện, luật chơi hoặc bộ chấm trong **`src/`**, hãy build lại image và cập nhật README, writeup nếu cách chơi thay đổi.
 - **Thay đổi cấu hình cổng dịch vụ**: Nếu dịch vụ trong image đổi cổng lắng nghe, quản trị viên phải cập nhật `redirect_port` hoặc `redirect_rules` bên trong `challenge.yml` tương ứng để Whale có thể định tuyến (route) lưu lượng truy cập chính xác.
 
 **Phân loại mức độ ảnh hưởng của tùy biến**:
@@ -50,29 +50,35 @@ Trong vai trò là người tạo đề, việc chỉnh sửa các tệp tin tro
 
 Để triển khai một thử thách mới, bắt đầu tại **thư mục gốc repository**. Công cụ `ctf` phải được cài và `src/challenges/.ctf/config` phải trỏ đến CTFd của bạn như [mục 7.3 trong hướng dẫn cài đặt](../docs/installation.md#73-deploy-qua-ctfcli).
 
-1. **Lựa chọn và sao chép Template**: `cp -r src/challenge-templates/sqli-flask-sqlite src/challenges/my-new-sqli`
-2. **Cập nhật Metadata**: Mở tệp `challenge.yml`, chỉnh sửa Tên bài, mô tả, điểm số, và cấu hình `docker_image: my-new-sqli:latest`.
-3. **Tùy biến mã nguồn**: Mở thư mục `src/`, điều chỉnh giao diện (HTML/CSS) hoặc các khối logic (như câu truy vấn SQL) nhằm định hình kịch bản khai thác.
-4. **Đóng gói Docker Image**:
-   ```bash
-   cd src/challenges/my-new-sqli
-   docker build -t my-new-sqli:latest .
+Ví dụ sau tạo một bài review mã từ mẫu `xss-flask`.
+
+1. Sao chép mẫu và vào thư mục của bài mới.
+
+   ```sh
+   cp -r src/challenge-templates/xss-flask src/challenges/my-greeting-review
+   cd src/challenges/my-greeting-review
    ```
-5. **Kiểm thử cục bộ (Local Testing)**:
-   ```bash
-   # Khởi chạy container thử nghiệm để kiểm tra tính năng với biến FLAG giả định
-   docker run --rm -d --name my-new-sqli-test -p 127.0.0.1:8080:80 -e FLAG="flag{test_local_flag}" my-new-sqli:latest
+
+2. Trong `challenge.yml`, đặt tên bài mới ở `name` và đặt `extra.docker_image` thành `my-greeting-review:latest`. Nếu sửa câu hỏi trong `src/templates/report.html`, cập nhật đáp án trong `src/app.py` và hướng dẫn trong `solution/`.
+
+3. Build và chạy thử ở cổng 8080 của máy cục bộ.
+
+   ```sh
+   docker build -t my-greeting-review:latest .
+   docker run --rm -d --name my-greeting-review-test -p 127.0.0.1:8080:80 \
+     -e 'FLAG=flag{test_local_flag}' my-greeting-review:latest
    ```
-   Truy cập `http://localhost:8080` để thực hiện kiểm thử quá trình khai thác. Kết thúc bằng `docker stop my-new-sqli-test`.
-6. **Triển khai qua ctfcli**:
-   ```bash
-   # Đang ở src/challenges/my-new-sqli; quay về thư mục event:
+
+   Mở `http://localhost:8080/report`. Gửi một câu trả lời sai để kiểm tra phản hồi, rồi gửi đáp án đúng và đối chiếu flag hiển thị với giá trị thử. Kết thúc bằng `docker stop my-greeting-review-test`.
+
+4. Khi các node chạy Whale đã có image, quay về thư mục sự kiện và tạo challenge trên CTFd.
+
+   ```sh
    cd ..
-   ctf challenge add my-new-sqli
-   ctf challenge install my-new-sqli
+   ctf challenge install my-greeting-review/challenge.yml
    ```
-   Khi cập nhật challenge đã cài, chạy `ctf challenge sync my-new-sqli` từ cùng thư mục. Nếu sửa mã nguồn challenge, build image lại trước; hủy instance cũ rồi tạo instance mới để dùng image mới.
-7. **Khởi tạo thông qua Whale runtime**: Khi người dùng nhấn **Launch an instance** trên CTFd, hệ thống Whale tạo Docker Swarm service từ image `my-new-sqli:latest` và truyền `$FLAG` riêng cho instance đó.
+
+   Với bài đã cài, dùng `ctf challenge sync my-greeting-review/challenge.yml` khi sửa metadata. Mở instance mới từ CTFd để kiểm tra URL, biểu mẫu và việc nộp flag do Whale cấp.
 
 ## 6. Môi trường Docker và Runtime
 
@@ -142,12 +148,14 @@ Quy trình chuẩn khi triển khai một Template mới cho một loại lỗ h
 
 ## 13. Danh sách Template có sẵn (Python/Flask)
 
-Hệ thống hiện tại tích hợp sẵn 5 mẫu cơ sở phục vụ cho các lỗ hổng Web tiêu chuẩn:
+Số trong bảng là ID trên CTFd của dự án. README của template mô tả phần người ra đề có thể tùy chỉnh. README của challenge mô tả ứng dụng người chơi thực sự mở.
 
-1. **SQL Injection**: `sqli-flask-sqlite` (Tham khảo [Tài liệu SQLi](sqli-flask-sqlite/README.md))
-2. **Reflected XSS**: `xss-flask` (Tham khảo [Tài liệu XSS](xss-flask/README.md))
-3. **IDOR / Broken Access Control**: `idor-flask` (Tham khảo [Tài liệu IDOR](idor-flask/README.md))
-4. **SSTI (Server-Side Template Injection)**: `ssti-flask` (Tham khảo [Tài liệu SSTI](ssti-flask/README.md))
-5. **File Upload (Path Traversal)**: `file-upload-flask` (Tham khảo [Tài liệu File Upload](file-upload-flask/README.md))
+| Chủ đề | Template cho người ra đề | Bản template trên CTFd | Bài ví dụ trên CTFd |
+|---|---|---|---|
+| Upload tài liệu | [Mẫu kho tài liệu](file-upload-flask/README.md) | [39 · File Upload Flask Template](../challenges/file-upload-flask/README.md) | [33 · Example Upload - Resume](../challenges/example-file-upload/README.md) |
+| Kiểm soát truy cập | [Mẫu IDOR](idor-flask/README.md) | [41 · IDOR Flask Template](../challenges/idor-flask/README.md) | [34 · Example IDOR - Bank](../challenges/example-idor/README.md) |
+| Truy vấn SQLite | [Mẫu SQLi](sqli-flask-sqlite/README.md) | [47 · SQLi Flask Template](../challenges/sqli-flask-sqlite/README.md) | [35 · Example SQLi - Hospital](../challenges/example-sqli/README.md) |
+| Template phía máy chủ | [Mẫu SSTI](ssti-flask/README.md) | [48 · SSTI Flask Template](../challenges/ssti-flask/README.md) | [36 · Example SSTI - Signature Gen](../challenges/example-ssti/README.md) |
+| Review mã hiển thị | [Mẫu review lời chào](xss-flask/README.md) | [51 · XSS Flask Template](../challenges/xss-flask/README.md) | [37 · Example XSS - Helpdesk](../challenges/example-xss/README.md) |
 
-(Đi kèm với mỗi template đều có một thư mục minh họa trong `src/challenges/` để người tạo đề tham khảo kiến trúc thực tế.)
+Bài 36 mô phỏng việc thay trường trong chữ ký. Bài 37 yêu cầu review JavaScript ở trang ticket, còn bài 51 dùng template Jinja của trang lời chào. Bài 49 là challenge độc lập có hai tuyến HTTP và một tuyến SSH. [49 · Trinity Recon](../challenges/trinity_recon/README.md)

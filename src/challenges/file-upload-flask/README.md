@@ -1,34 +1,24 @@
-# Challenge Template: File Upload
+# File Upload Flask Template
 
-## 1. Mục đích
-Template này mô phỏng lỗi tải tệp tin (File Upload Vulnerability). Cụ thể là lỗi Path Traversal trong quá trình xử lý tên tệp, dẫn tới Arbitrary File Write và kéo theo Remote Code Execution (RCE) qua việc ghi đè template.
+Bài mô phỏng va chạm tên tệp trong một kho tài liệu. Khi có hai tài liệu cùng tên, bản mới thay bản cũ. Bản xem trước dùng nội dung của tài liệu `layout.txt` để chọn trạng thái nháp hoặc đã duyệt.
 
-## 2. Vulnerability
-Lỗ hổng nằm ở việc sử dụng trực tiếp `file.filename` do người dùng gửi lên để lưu tệp tin, mà không đi qua hàm lọc (như `secure_filename`).
-Đoạn code lỗi:
-`file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))`
+## Chơi trên CTFd
 
-Nếu `filename` là `../templates/index.html`, tệp tin gốc của ứng dụng sẽ bị ghi đè. Kẻ tấn công có thể chèn mã SSTI độc hại vào tệp tải lên để đọc biến `$FLAG`.
+Khởi chạy instance từ trang challenge, mở địa chỉ Whale cấp và đọc gợi ý dưới biểu mẫu. Sau khi tải tệp, mở **Open document preview** để xem trạng thái. Khi được duyệt, bản xem trước hiển thị flag của instance. Chi tiết cho người vận hành nằm trong [lời giải](solution/WRITEUP.md).
 
-## 3. Structure
-- `challenge.yml`: Metadata.
-- `Dockerfile`: Môi trường Python. Cấu hình gunicorn có `--reload` và cấp quyền ghi cho thư mục `templates/`.
-- `src/app.py`: Logic ứng dụng, config `TEMPLATES_AUTO_RELOAD = True`.
-- `src/templates/`: HTML cơ bản.
-- `src/uploads/`: Thư mục lưu tệp tải lên.
-- `solution/`: Solve script và writeup.
+## Vận hành
 
-## 4. Customization impact (Mức độ ảnh hưởng khi thay đổi)
+Dockerfile tạo `/app/uploads` cho user `nobody` khi build từ Git. Hai worker dùng chung thư mục này trong từng instance. Các lần upload được ghi vào tệp tạm trước khi thay thế tài liệu. Flask chỉ đọc mã HTML từ `src/templates/`.
 
-### UI / presentation
-- Có thể thay đổi giao diện `index.html`. Tuy nhiên hãy nhớ rằng kẻ tấn công sẽ ghi đè file này, nên nếu bạn đổi tên file template gốc, exploit script của người chơi cũng phải trỏ tới đúng tên đó.
+Biểu mẫu gửi trường `file` tới `POST /`. Máy chủ nhận tên tệp tối đa 120 ký tự và 255 byte UTF-8, bắt đầu bằng chữ, số hoặc dấu gạch dưới và có thể chứa khoảng trắng, dấu chấm hoặc gạch ngang. Giới hạn toàn bộ request là 2 MiB. `GET /preview` trả văn bản thuần. Whale cấp biến `FLAG` khi instance khởi động.
 
-### Vulnerability code
-- **Cẩn thận**: Nếu bạn thêm `from werkzeug.utils import secure_filename` và bọc `filename = secure_filename(file.filename)`, lỗ hổng File Upload sẽ bị **vá hoàn toàn**, người chơi không thể RCE.
-- Không xoá `app.config['TEMPLATES_AUTO_RELOAD'] = True` và `--reload` trong Dockerfile. Nếu xoá, khi file template bị ghi đè, Gunicorn vẫn dùng bản cache cũ trong memory và payload sẽ không bao giờ chạy.
+## Chạy thử trên máy cá nhân
 
-### Routes / parameters
-- Đổi trường `name="file"` thành cái khác thì nhớ update script.
+Từ thư mục chứa README này, build một image thử và chạy với flag cục bộ.
 
-### FLAG
-- Đọc từ `$FLAG` bằng biến môi trường. Sau khi ghi đè thành công, payload sẽ lấy biến này in ra màn hình.
+```sh
+docker build -t template-upload-flask:local .
+docker run --rm -p 127.0.0.1:8080:80 -e 'FLAG=flag{local_demo}' template-upload-flask:local
+```
+
+Mở [trang tải tài liệu](http://127.0.0.1:8080/) và chọn **Open document preview**. Một container mới hiển thị `Draft`. Khi kiểm tra trên CTFd sau khi cập nhật image, hãy mở instance mới để nhận bản vừa triển khai.

@@ -39,4 +39,7 @@ Lỗ hổng nằm ở hàm `view_note` trong `app.py`. Mặc dù query DB lấy 
 - Đọc từ `$FLAG` ở lúc khởi tạo db và gán cho `user_id = 1` (Admin). Không thay thế bằng flag cứng.
 
 ### Deployment
-- Port mặc định 80.
+
+Manifest dùng image `template-idor-flask` và chuyển HTTP đến cổng 80. Khi container khởi động, Gunicorn dùng `--preload` để chạy `init_db()` một lần trước khi tạo bốn worker. Các worker mở kết nối riêng đến cùng tệp `/tmp/challenge.db` trong instance. Whale truyền `FLAG` lúc khởi động.
+
+Để kiểm tra sau khi cập nhật image, mở instance mới qua CTFd, vào trang chủ rồi chọn một ghi chú trong danh sách. Trang chi tiết hiển thị tiêu đề đã chọn và nội dung ghi chú.

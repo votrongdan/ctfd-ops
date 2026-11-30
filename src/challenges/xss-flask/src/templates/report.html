@@ -1,21 +1,47 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Report to Admin</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Greeting template review</title>
 </head>
 <body>
-    <h1>Report Issue</h1>
-    <p>Send a link to the admin and they will check it out.</p>
-    
-    {% if msg %}
-        <p><strong>{{ msg }}</strong></p>
-    {% endif %}
-
-    <form method="POST" action="/report">
-        <input type="text" name="url" placeholder="http://..." required size="50">
-        <button type="submit">Send</button>
-    </form>
-    <br>
-    <a href="/">Back to Home</a>
+    <main>
+        <h1>Greeting template review</h1>
+        <p>A visitor reported that the earlier greeting treated part of their display name as formatting. Review the two excerpts from that version.</p>
+        <h2>Flask view</h2>
+        <pre><code>name = request.args.get("name", "Guest")
+return render_template("greeting.html", name=name)</code></pre>
+        <h2>greeting.html</h2>
+        <pre><code>&lt;p&gt;Hello, {% raw %}{{ name | safe }}{% endraw %}!&lt;/p&gt;</code></pre>
+        {% if flag %}
+            <h2>Review accepted</h2>
+            <p>The query supplies the name. Jinja's HTML autoescaping keeps it as text in this paragraph.</p>
+            <p>Submit this instance flag in CTFd: <code id="instance-flag">{{ flag }}</code></p>
+        {% elif error %}
+            <p role="alert">{{ error }}</p>
+        {% else %}
+            {% if feedback %}
+                <h2>Check your review</h2>
+                <ul>{% for hint in feedback %}<li>{{ hint }}</li>{% endfor %}</ul>
+            {% endif %}
+            <form method="post" action="/report">
+                <fieldset>
+                    <legend>Which value comes from the visitor?</legend>
+                    <label><input type="radio" name="source" value="template-path" required {% if source == "template-path" %}checked{% endif %}> The template filename</label><br>
+                    <label><input type="radio" name="source" value="query-name" {% if source == "query-name" %}checked{% endif %}> The name read from the query string</label><br>
+                    <label><input type="radio" name="source" value="default-name" {% if source == "default-name" %}checked{% endif %}> The default name “Guest”</label>
+                </fieldset>
+                <fieldset>
+                    <legend>Which single change preserves names as text inside the paragraph?</legend>
+                    <label><input type="radio" name="rendering" value="limit-length" required {% if rendering == "limit-length" %}checked{% endif %}> Limit the length of the name in the view</label><br>
+                    <label><input type="radio" name="rendering" value="encode-url" {% if rendering == "encode-url" %}checked{% endif %}> URL-encode the name when building the link</label><br>
+                    <label><input type="radio" name="rendering" value="autoescape" {% if rendering == "autoescape" %}checked{% endif %}> Remove the safe filter and use HTML autoescaping</label>
+                </fieldset>
+                <button type="submit">Submit review</button>
+            </form>
+        {% endif %}
+        <p><a href="/">Back to the greeting</a></p>
+    </main>
 </body>
 </html>

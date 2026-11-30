@@ -56,17 +56,29 @@ def worker_pids(process):
 
 
 def restart_workers(process):
-    old=worker_pids(process)
+    old = set(worker_pids(process))
     process.send_signal(signal.SIGHUP)
-    deadline=time.monotonic()+30
-    while time.monotonic()<deadline:
-        children=worker_pids(process)
-        if len(children)>=2 and all(pid not in children for pid in old):
-            for _ in range(2):
-                assert requests.get('http://127.0.0.1:8000/login',timeout=10).status_code==200
-            return
-        time.sleep(.2)
-    raise AssertionError('Workers did not restart')
+    deadline = time.monotonic() + 30
+    ready_responses = 0
+    while time.monotonic() < deadline:
+        assert process.poll() is None, 'Gunicorn exited while replacing workers'
+        children = worker_pids(process)
+        if len(children) >= 2 and old.isdisjoint(children):
+            # Worker PIDs exist before the replacement workers can serve HTTP.
+            try:
+                timeout = min(2, max(0.1, deadline - time.monotonic()))
+                response = requests.get('http://127.0.0.1:8000/login', timeout=timeout)
+            except (requests.ConnectionError, requests.Timeout):
+                ready_responses = 0
+            else:
+                assert response.status_code == 200
+                ready_responses += 1
+                if ready_responses == 2:
+                    return
+        else:
+            ready_responses = 0
+        time.sleep(0.2)
+    raise AssertionError('Replacement workers did not serve two login requests within 30 seconds')
 
 
 def test_multiworker_provision_retry_restart_download(app,server):

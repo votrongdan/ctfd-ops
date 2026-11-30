@@ -2,7 +2,7 @@ name: "File Upload Flask Template"
 author: "Admin"
 category: "Web"
 description: |
-  A basic File Upload Vulnerability (Path Traversal to RCE).
+  Explore how a shared filename changes the preview in a simulated document store.
 value: 500
 type: dynamic_docker
 extra:

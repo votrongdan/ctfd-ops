@@ -1,41 +1,24 @@
-# Challenge Template: Reflected XSS
+# Greeting Service — review cách hiển thị tên
 
-## 1. Mục đích
-Template này mô phỏng lỗ hổng Reflected Cross-Site Scripting (XSS). Để challenge hoạt động được trong môi trường per-user container, template tích hợp sẵn một Admin Bot (headless browser bằng Selenium) dùng để giả lập admin truy cập vào link độc hại và bị đánh cắp cookie.
+Người chơi nhập tên ở trang chủ, mở **Review the earlier implementation** rồi đối chiếu đoạn mã Flask với template HTML của phiên bản cũ. Bài yêu cầu xác định giá trị do người dùng cung cấp và chọn cách hiển thị giá trị đó thành văn bản trong lời chào.
 
-## 2. Vulnerability
-Lỗ hổng nằm ở endpoint `/` khi tham số `name` được render ra template mà không có cơ chế escaping an toàn (sử dụng filter `| safe` trong Jinja2). Người chơi có thể chèn thẻ `<script>` để thực thi mã Javascript. 
+Trang chủ dùng `GET /?name=…`. Trang `/report` hiển thị hai đoạn mã và chấm hai lựa chọn ngay khi người chơi gửi form. Khi cả hai câu đúng, ứng dụng hiển thị giá trị `FLAG` do Whale cấp cho instance để người chơi nộp lên CTFd.
 
-## 3. Structure
-- `challenge.yml`: Metadata của challenge.
-- `Dockerfile`: Môi trường Python cài sẵn `chromium` và `chromium-driver`.
-- `src/app.py`: Web app Flask chứa lỗ hổng.
-- `src/bot.py`: Script Selenium đóng vai trò là Admin Bot.
-- `src/templates/`: Giao diện HTML.
-- `solution/`: Solve script và writeup.
+## Tùy chỉnh template
 
-## 4. Các file
-- **`app.py`**: Xử lý request từ người chơi, hiển thị XSS và nhận URL báo cáo. Gọi `bot.py` khi nhận URL.
-- **`bot.py`**: Chạy ngầm trong container, thiết lập cookie chứa FLAG và truy cập URL mà người chơi cung cấp.
-- **`Dockerfile`**: Phải đảm bảo có Chromium. Script bot.py chạy bằng non-root user.
+- `src/templates/index.html` hiển thị lời chào hiện tại với HTML autoescaping của Jinja.
+- `src/templates/report.html` chứa ví dụ lịch sử dưới dạng văn bản, câu hỏi và lựa chọn.
+- `src/app.py` chấm câu trả lời và xử lý trường hợp thiếu flag. Nếu đổi nội dung hoặc giá trị của lựa chọn, cập nhật bộ chấm và thư mục `solution/` tương ứng.
 
-## 5. Customization impact (Mức độ ảnh hưởng khi thay đổi)
+Image chạy Flask với Gunicorn trên cổng 80. Mỗi lượt review chỉ xử lý một POST trong instance. [Lời giải mẫu](solution/WRITEUP.md)
 
-### UI / presentation (`index.html`, `report.html`)
-- **Có thể sửa thoải mái**. Không ảnh hưởng vulnerability miễn là bạn vẫn giữ form truyền tham số bị lỗi.
+## Chạy thử trên máy cá nhân
 
-### Challenge content
-- Thay đổi câu chào, form input name để phù hợp với ngữ cảnh.
+Từ thư mục chứa README này, dùng tag và flag riêng cho bản thử.
 
-### Vulnerability code (`app.py` và `index.html`)
-- **Cẩn thận**: Trong `index.html`, mã Jinja2 `{{ name | safe }}` tạo ra lỗi. Nếu bỏ `| safe`, Flask sẽ tự động encode HTML, lỗ hổng biến mất.
+```sh
+docker build -t template-xss-flask:local .
+docker run --rm -p 127.0.0.1:8080:80 -e 'FLAG=flag{local_demo}' template-xss-flask:local
+```
 
-### Routes / parameters
-- Nếu đổi tên tham số `name`, update file `solve.py` và Writeup.
-- Đừng đổi cơ chế `/report` trừ khi bạn tự viết lại form gửi URL.
-
-### FLAG (`bot.py` và `app.py`)
-- Lấy từ `os.environ.get("FLAG")`. Admin Bot đặt cookie tên là `flag`. Không sửa tên cookie này nếu không có lý do cụ thể, vì player thường viết script tìm cookie.
-
-### Docker / runtime
-- Image khá nặng do cài Chromium. Không nên bỏ các argument của webdriver như `--no-sandbox` hay `--disable-dev-shm-usage`, bot sẽ không chạy được trong Docker.
+Mở [trang chào](http://127.0.0.1:8080/), nhập tên rồi làm bài review. Đáp án sai nhận phản hồi ngay tại biểu mẫu. Nếu cả hai đáp án đúng nhưng thiếu `FLAG`, ứng dụng trả HTTP 503. Sau khi cập nhật image trên CTFd, mở instance mới để kiểm tra hai bước này.

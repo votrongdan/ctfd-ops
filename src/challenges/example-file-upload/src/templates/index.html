@@ -26,11 +26,14 @@
         <div class="msg">{{ msg }}</div>
     {% endif %}
 
-    <!-- Notice the input name is changed to 'resume' -->
     <form method="POST" action="/" enctype="multipart/form-data">
         <input type="file" name="resume">
         <button type="submit">Submit Application</button>
     </form>
+    <p>Files with the same name replace each other in this instance.
+       The preview reads <code>layout.txt</code>. Its approved layout contains
+       the single line <code>APPROVED</code>.</p>
+    <a href="{{ url_for('preview') }}">Open document preview</a>
     </div>
 </body>
 </html>

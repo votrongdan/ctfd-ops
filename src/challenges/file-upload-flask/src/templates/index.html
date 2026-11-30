@@ -15,5 +15,9 @@
         <input type="file" name="file">
         <button type="submit">Upload</button>
     </form>
+    <p>Files with the same name replace each other in this instance.
+       The preview reads <code>layout.txt</code>. Its approved layout contains
+       the single line <code>APPROVED</code>.</p>
+    <a href="{{ url_for('preview') }}">Open document preview</a>
 </body>
 </html>

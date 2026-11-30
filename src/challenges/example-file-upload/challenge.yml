@@ -2,7 +2,7 @@ name: "Example Upload - Resume"
 author: "Admin"
 category: "Web"
 description: |
-  Submit your resume for the open position. We only accept PDF, right?
+  Upload documents to the placement office and discover how the document preview chooses its layout.
 value: 500
 type: dynamic_docker
 extra:

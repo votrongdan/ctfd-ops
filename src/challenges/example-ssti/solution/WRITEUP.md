@@ -1,8 +1,7 @@
-# SSTI Writeup
+# Signature Gen
 
-1. **Objective**: Perform Server-Side Template Injection to read the environment variables containing the flag.
-2. **Vulnerability**: The user input in the `name` parameter is formatted directly into an HTML string which is then evaluated by `render_template_string()`.
-3. **Exploitation**: We can use Jinja2 syntax `{{ ... }}` to execute python code.
-   A classic python jail escape payload allows us to import the `os` module:
-   `{{ self.__init__.__globals__.__builtins__.__import__('os').environ['FLAG'] }}`
-4. **Flag Retrieval**: Sending the payload in a POST request returns the flag rendered directly in the HTML response.
+Launch the challenge in CTFd and open its Whale URL. The form previews a corporate signature using a small set of named mail-merge fields. Preview `{{ display_name }}` to see one field expand, then inspect the form's HTML for the legacy field name. Preview `{{ verification_stamp }}` to see the flag for this instance. Submit that value in CTFd while the instance is running.
+
+The reference client performs the preview step. From this challenge directory run `python3 solution/solve.py INSTANCE_URL` with the URL displayed by Whale.
+
+The simulation expands only the game's named fields in one pass and escapes the result for display. Unknown fields and general expressions stay as text. Whale supplies the stamp through `FLAG`. If that value is missing, requesting the stamp returns HTTP 503.

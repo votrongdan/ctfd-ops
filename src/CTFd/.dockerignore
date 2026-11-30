@@ -17,3 +17,6 @@ CTFd/uploads/**/*
 **/__pycache__
 .venv*
 venv*
+**/git.copy
+**/.pytest_cache
+build.log

@@ -7,4 +7,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ /app/
 USER nobody
 EXPOSE 80
-CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "4", "app:app"]
+# Seed SQLite once in the master before the four workers fork.
+CMD ["gunicorn", "--preload", "--bind", "0.0.0.0:80", "--workers", "4", "app:app"]

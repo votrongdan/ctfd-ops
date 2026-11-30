@@ -1,2 +1,9 @@
 # Local recovery copies can include secrets and database contents.
 /.backups/
+
+# Generated Python files and local deployment credentials
+__pycache__/
+*.py[cod]
+.pytest_cache/
+git.copy/
+/src/challenges/.ctf/config

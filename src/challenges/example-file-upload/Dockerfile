@@ -5,9 +5,7 @@ WORKDIR /app
 COPY src/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ /app/
-# Ensure the uploads directory is writable
-RUN chmod 777 /app/uploads && chmod 777 /app/templates
+RUN install -d -m 0700 -o nobody -g nogroup /app/uploads
 USER nobody
 EXPOSE 80
-# Use --reload to ensure overwritten files (like templates) are reloaded
-CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "2", "--reload", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "2", "app:app"]

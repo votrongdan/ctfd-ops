@@ -3,6 +3,7 @@ import re
 import io
 import zipfile
 import urllib.request
+from urllib.parse import urljoin, urlsplit
 
 def long_to_bytes(n):
     """Convert an integer to bytes using pure Python."""
@@ -59,11 +60,13 @@ def main():
     target = "http://localhost:9091/download"
     if len(sys.argv) > 1:
         target = sys.argv[1]
+        if not urlsplit(target).path.rstrip('/'):
+            target = urljoin(target, '/download')
         
     print(f"[*] Fetching challenge files from: {target}")
     try:
         # 1. Download ZIP file from the server
-        with urllib.request.urlopen(target) as response:
+        with urllib.request.urlopen(target, timeout=30) as response:
             zip_bytes = response.read()
             
         # 2. Extract params.txt from the ZIP file in memory

@@ -1,20 +1,21 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Greeting Service</title>
 </head>
 <body>
-    <!-- SAFE TO CUSTOMIZE: HTML/CSS changes won't break the challenge -->
-    <h1>Greeting Service</h1>
-    <!-- VULNERABILITY: Jinja2 'safe' filter disables HTML escaping, allowing XSS -->
-    <p>Hello, {{ name | safe }}!</p>
-    
-    <form method="GET" action="/">
-        <input type="text" name="name" placeholder="Enter your name">
-        <button type="submit">Greet Me</button>
-    </form>
-
-    <br>
-    <a href="/report">Report an issue to Admin</a>
+    <main>
+        <h1>Greeting Service</h1>
+        <p>Hello, {{ name }}!</p>
+        <form method="get" action="/">
+            <label for="name">Display name</label>
+            <input id="name" name="name" type="text" placeholder="Enter your name">
+            <button type="submit">Preview greeting</button>
+        </form>
+        <p>The current greeting displays names as text. An earlier version handled them differently.</p>
+        <a href="/report">Review the earlier implementation</a>
+    </main>
 </body>
 </html>

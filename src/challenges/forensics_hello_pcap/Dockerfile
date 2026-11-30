@@ -14,4 +14,5 @@ COPY src/ /app/
 # Expose port 80 for CTFd Whale compatibility
 EXPOSE 80
 
-CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "4", "app:app"]
+# Generate the capture once before the workers start serving downloads.
+CMD ["gunicorn", "--preload", "--bind", "0.0.0.0:80", "--workers", "4", "app:app"]

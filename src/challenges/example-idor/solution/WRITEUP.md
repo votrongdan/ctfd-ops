@@ -1,6 +1,9 @@
-# IDOR Writeup
+# Kiểm soát quyền truy cập trong Example IDOR - Bank
 
-1. **Objective**: View the secret note belonging to the admin.
-2. **Vulnerability**: The endpoint `/note?id=X` retrieves notes based on the `id` parameter without verifying if the requesting user owns that note.
-3. **Exploitation**: The dashboard shows our notes having IDs like 2 or 3. By guessing or enumerating IDs (e.g., `id=1`), we can access the admin's note.
-4. **Flag Retrieval**: Navigating to `/note?id=1` displays the secret note and the flag.
+Trang **Welcome to Secure Bank** liệt kê số tài khoản và số dư của khách hàng mẫu. Khi bấm vào một tài khoản trong danh sách, trình duyệt gửi số tài khoản tới trang **Account Details** ở `/account`.
+
+Trang chủ lọc các bản ghi theo chủ tài khoản. Trang chi tiết tra cứu theo số tài khoản nhưng thiếu điều kiện kiểm tra chủ sở hữu. Đây là lỗi phân quyền ở mức đối tượng. Liên kết xuất hiện trên giao diện chỉ giúp điều hướng. Quyết định cho phép đọc một bản ghi phải được thực hiện ở máy chủ trong mỗi lần đọc.
+
+Khi đánh giá bản sửa phòng thủ, cần kiểm tra quyền truy cập với hai khách hàng mẫu. Mỗi khách hàng đọc được chi tiết tài khoản của mình và yêu cầu đọc tài khoản thuộc khách hàng khác bị từ chối trước khi trả về số dư hoặc thông tin riêng.
+
+[Giới thiệu bài và cách kiểm tra vận hành](../README.md)

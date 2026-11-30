@@ -16,4 +16,4 @@ The challenge provides a packet capture file `evidence.pcap`.
    ```
 
 3. **Automated Python**:
-   Run `python3 solve.py <target_url>` to extract the flag pattern directly.
+   From the challenge directory run `python3 solution/solve.py INSTANCE_URL` with the website link shown by Whale. The script reads the JSON field from the synthetic capture. Submit the recovered value in CTFd while the instance is active.

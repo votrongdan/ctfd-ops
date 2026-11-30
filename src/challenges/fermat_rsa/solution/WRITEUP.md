@@ -77,4 +77,4 @@ $$m = c^d \pmod N$$
 Finally, convert the long integer $m$ back into bytes to reveal the flag!
 
 ### Complete Decryption Script:
-You can find the full automated script in `solution/solve.py`. Running it will automatically recover the dynamic flag.
+From the challenge directory, run `python3 solution/solve.py INSTANCE_URL` with the website link shown by Whale. The script downloads the ZIP from that instance. Read the recovered message and submit it in CTFd while the instance is active.

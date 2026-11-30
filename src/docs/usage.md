@@ -32,6 +32,8 @@ Các trang quản trị yêu cầu tài khoản admin. Có thể mở từ menu 
 5. Giải bài trong môi trường của mình, nhập flag vào ô nộp đáp án của challenge và submit khi môi trường còn hoạt động.
 6. Nhấn **Destroy this instance** khi xong. Khởi tạo lại sẽ tạo môi trường mới và, với cấu hình flag mặc định, một flag mới.
 
+Whale trả thông tin truy cập sau khi đăng ký tuyến FRP. Dịch vụ trong image có thể vẫn đang khởi động. Nếu lần mở đầu trả 404 hoặc lỗi kết nối, hãy thử lại cùng liên kết sau vài giây. Khi báo lỗi, ghi thời điểm launch, mã phản hồi đầu tiên và thời điểm truy cập thành công để phân biệt thời gian khởi động với lỗi kéo dài.
+
 **Lan Domain** là tên dịch vụ nội bộ của môi trường. Người chơi dùng liên kết HTTP hoặc host/port công khai được cung cấp, không lấy Lan Domain làm địa chỉ web bên ngoài.
 
 Một người dùng có tối đa một môi trường do Whale quản lý tại một thời điểm, kể cả khi có nhiều challenge. Nếu mở bài khác và thấy thông báo môi trường đang thuộc bài cũ, quay lại bài được dẫn trong thông báo, hủy môi trường rồi mở bài mới. Yêu cầu tạo môi trường mới sẽ thực hiện dọn môi trường cũ của người dùng.
@@ -158,10 +160,10 @@ Template là thư mục mã nguồn để sao chép, tùy chỉnh và triển kh
 | Thư mục | Nội dung |
 |---|---|
 | `sqli-flask-sqlite` | SQL Injection với Flask/SQLite |
-| `xss-flask` | Reflected XSS |
+| `xss-flask` | Review mã hiển thị và phòng ngừa XSS |
 | `idor-flask` | IDOR / Broken Access Control |
 | `ssti-flask` | Server-Side Template Injection |
-| `file-upload-flask` | File Upload / Path Traversal |
+| `file-upload-flask` | Mô phỏng thay tài liệu qua upload |
 
 Đọc [hướng dẫn template](../challenge-templates/README.md) và README/`solution/` trong từng mẫu để biết phần nào cần tùy chỉnh. Những bài trong `src/challenges/` là các challenge cụ thể; thay đổi bản sao không tự sửa template gốc.
 
@@ -205,7 +207,7 @@ Từ gốc repo, chuyển vào thư mục chứa cấu hình sự kiện:
 cd src/challenges
 ```
 
-Repo có sẵn `.ctf/config` trong thư mục này. Dùng URL của máy chủ và Access Token của **admin demo của bạn** (tạo tại **Settings → Access Tokens**, `/settings`); xem cách đặt thông tin xác thực trong [hướng dẫn cài đặt](installation.md). Nếu tạo workspace mới chưa có thư mục `.ctf/`, dùng `ctf init --no-git` để khởi tạo mà không tự commit token. Không chia sẻ hoặc commit token vào Git.
+Khi thiết lập máy mới, sao chép `.ctf/config.example` thành `.ctf/config` nếu chưa có cấu hình cục bộ. Dùng URL của máy chủ và Access Token của **admin demo của bạn** (tạo tại **Settings → Access Tokens**, `/settings`); xem cách đặt thông tin xác thực trong [hướng dẫn cài đặt](installation.md). Nếu tạo workspace mới chưa có thư mục `.ctf/`, dùng `ctf init --no-git` để khởi tạo mà không tự commit token. Không chia sẻ hoặc commit token vào Git.
 
 Cài bài lên CTFd từ `src/challenges/`. Khi truyền trực tiếp đường dẫn file, không cần thêm bài vào danh sách trong `.ctf/config`:
 

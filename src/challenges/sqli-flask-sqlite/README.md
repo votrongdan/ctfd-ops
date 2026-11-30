@@ -50,7 +50,10 @@ Kẻ tấn công có thể chèn các ký tự đặc biệt (như `'`) để đ
 - **Rủi ro**: Tuyệt đối không hard-code flag (vd: `flag = "flag{my_flag}"`). Nếu sửa, Whale sẽ không thể tiêm flag động (per-user flag) vào bài lab, dẫn tới việc hệ thống không chấm điểm được.
 
 ### Docker / runtime
-- Nếu đổi base image hoặc sửa thư viện, có thể ứng dụng sẽ không chạy được. Port mặc định là 80, nếu đổi trong `app.py`, bạn phải cập nhật `EXPOSE` trong Dockerfile và `redirect_port` trong `challenge.yml`.
+
+Gunicorn dùng `--preload` để tiến trình chính chạy `init_db()` một lần, đọc `FLAG` và khởi tạo `/tmp/challenge.db` trước khi tạo bốn worker. Mỗi request tìm kiếm mở một kết nối riêng đến tệp SQLite của instance. Gunicorn lắng nghe cổng 80. Nếu thay cổng, đồng bộ địa chỉ `--bind`, `EXPOSE` và `redirect_port` trong manifest.
 
 ### Deployment
 - Đổi tên `docker_image` trong `challenge.yml` cần đảm bảo không bị trùng với các challenge khác.
+
+Manifest hiện dùng image `template-sqli-flask-sqlite`. Sau khi cập nhật image, mở instance mới từ CTFd, vào trang chủ và tìm một sản phẩm bằng từ khóa thông thường để kiểm tra biểu mẫu `POST /`.
