@@ -138,10 +138,10 @@ Plugin hoạt động bằng cách monkey-patch `login_user`/`logout_user` của
 | Template | Loại lỗ hổng |
 |---|---|
 | `sqli-flask-sqlite` | SQL Injection |
-| `xss-flask` | Reflected XSS |
+| `xss-flask` | Review mã hiển thị và phòng ngừa XSS |
 | `idor-flask` | IDOR / Broken Access Control |
 | `ssti-flask` | Server-Side Template Injection |
-| `file-upload-flask` | File Upload / Path Traversal |
+| `file-upload-flask` | Mô phỏng thay tài liệu qua upload |
 
 Mỗi template bao gồm: `challenge.yml` (metadata cho ctfcli), `Dockerfile`, `src/` (source code ứng dụng), `README.md`, và `solution/` (writeup + solve script).
 

@@ -12,4 +12,4 @@ Bài 36 mô phỏng việc trộn các trường có tên vào chữ ký email. 
 
 Image `example-ssti-signature` phục vụ HTTP ở cổng 80. `GET /` hiển thị biểu mẫu, còn `POST /` nhận trường `signature_text`. Ứng dụng thay thế các trường đã biết một lần rồi hiển thị kết quả dưới dạng văn bản. Whale cấp giá trị trường xác minh qua biến `FLAG`. Nếu biến này trống, yêu cầu xem trường xác minh trả HTTP 503.
 
-[Manifest](challenge.yml) · [Lời giải](solution/WRITEUP.md) · [Kiểm thử bản xem trước](tests/test_signature.py)
+[Manifest](challenge.yml) · [Lời giải](solution/WRITEUP.md)
