@@ -22,36 +22,6 @@ Dự án này mở rộng CTFd + Whale bằng cách thêm các plugin tùy chỉ
 
 ---
 
-## Kiến trúc tổng quan
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Nginx (:80)                          │
-│                     Reverse Proxy                           │
-└──────────────────────────┬──────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────┐
-│                      CTFd (:8000)                           │
-│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐ │
-│  │  CTFd-Whale  │  │  Account     │  │  Single Session   │ │
-│  │   (đã sửa)   │  │  Provisioning│  │  Monitor          │ │
-│  └──────┬───────┘  └──────────────┘  └───────────────────┘ │
-└─────────┼───────────────────────────────────────────────────┘
-          │
-   ┌──────▼──────┐     ┌──────────┐     ┌──────────────────┐
-   │   Docker    │     │  FRP     │     │  Container cho   │
-   │   Swarm     │◄───►│  (frps + │◄───►│    challenge     │
-   │   Engine    │     │   frpc)  │     │   (per-user)     │
-   └─────────────┘     └──────────┘     └──────────────────┘
-          │
-   ┌──────▼──────┐     ┌──────────┐
-   │  MariaDB    │     │  Redis   │
-   │  (database) │     │  (cache) │
-   └─────────────┘     └──────────┘
-```
-
----
-
 ## Công nghệ sử dụng
 
 | Thành phần | Công nghệ |
@@ -161,7 +131,6 @@ Người ra đề sao chép thư mục template, chỉnh mã nguồn, build Dock
 └── src/
     ├── CTFd/               # Ứng dụng, plugin, Dockerfile và docker-compose.yml
     ├── challenge-templates/ # Các mẫu để tạo challenge mới
-    ├── challenges/         # Các challenge demo và cấu hình ctfcli
     └── docs/               # Hướng dẫn cài đặt, sử dụng, kiến trúc và khôi phục
 ```
 

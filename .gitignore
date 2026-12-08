@@ -7,3 +7,4 @@ __pycache__/
 .pytest_cache/
 git.copy/
 /src/challenges/.ctf/config
+/src/challenges/
