@@ -65,7 +65,7 @@ extra:
   redirect_rules: "8080/http,22/direct"
 ```
 
-| Rule | Kết quả |
+| Quy tắc | Kết quả |
 |---|---|
 | `8080/http` | Một liên kết HTTP qua FRP đến cổng 8080 trong môi trường |
 | `22/direct` | Một cổng TCP công khai được cấp phát để chuyển đến cổng 22 |
@@ -134,7 +134,7 @@ DEMO002,Trần Thị Bình
 
 Tên cột không phân biệt chữ hoa/thường. `Player ID` và `Name` không được trống; Player ID không được trùng trong cùng file. Dòng rỗng được bỏ qua. Dùng dấu phẩy phân cột; nếu tên chứa dấu phẩy thì đặt giá trị đó trong dấu ngoặc kép theo định dạng CSV.
 
-### Upload, xem trước và tạo
+### Tải CSV lên, xem trước và tạo tài khoản
 
 1. Mở **Plugins → Account Provisioning**.
 2. Chọn CSV, nhấn **Upload & Preview**. Bước này chuẩn bị dữ liệu, chưa tạo tài khoản người chơi.
@@ -153,17 +153,17 @@ Preview hết hạn sau **1 giờ** theo mặc định. Sau khi tạo tài kho�
 
 Nếu tải Word lỗi hoặc đóng trang sau khi tạo, kiểm tra mục tải lại và danh sách **Admin → Users** trước khi upload lại CSV. Upload lại là một đợt cấp phát mới và có thể sinh thêm tài khoản với hậu tố; không dùng thao tác này chỉ để tải lại thông tin đăng nhập. File Word chứa mật khẩu sử dụng được, nên chỉ phát cho đúng người chơi và không đưa vào Git.
 
-## 6. Template challenge — tạo bài từ mẫu
+## 6. Tạo challenge từ template
 
 Template là thư mục mã nguồn để sao chép, tùy chỉnh và triển khai; không có trình tạo template trực tiếp trong giao diện CTFd. Năm mẫu nằm ở `src/challenge-templates/`:
 
 | Thư mục | Nội dung |
 |---|---|
 | `sqli-flask-sqlite` | SQL Injection với Flask/SQLite |
-| `xss-flask` | Review mã hiển thị và phòng ngừa XSS |
+| `xss-flask` | Rà soát mã hiển thị và phòng ngừa XSS |
 | `idor-flask` | IDOR / Broken Access Control |
 | `ssti-flask` | Server-Side Template Injection |
-| `file-upload-flask` | Mô phỏng thay tài liệu qua upload |
+| `file-upload-flask` | Mô phỏng thay tài liệu qua chức năng tải lên |
 
 Đọc [hướng dẫn template](../challenge-templates/README.md) và README/`solution/` trong từng mẫu để biết phần nào cần tùy chỉnh. Những bài trong `src/challenges/` là các challenge cụ thể; thay đổi bản sao không tự sửa template gốc.
 
@@ -229,8 +229,8 @@ Chuẩn bị một tài khoản admin và hai profile trình duyệt độc lậ
 
 | Bước | Người thực hiện | Thao tác và kết quả cần quan sát |
 |---|---|---|
-| 1 | Admin | Upload CSV gồm A/B, kiểm tra preview, tạo tài khoản và tải Word: minh họa cấp phát tài khoản |
-| 2 | Người tạo challenge | Sao chép một mẫu, đặt tên/image riêng, build và install/sync: minh họa workflow template |
+| 1 | Admin | Tải CSV của A và B lên, xem trước, tạo tài khoản và tải tệp Word: minh họa cấp phát tài khoản |
+| 2 | Người tạo challenge | Sao chép một mẫu, đặt tên/image riêng, build và install/sync: minh họa quy trình dùng template |
 | 3 | A và B | Cùng mở bài đã triển khai, mỗi người **Launch an instance**: hai môi trường được liệt kê riêng trong Whale → **Instances** |
 | 4 | Admin/A/B | So sánh flag của hai môi trường; nộp flag của A bằng B phải sai, nộp đúng flag của mỗi người được chấp nhận khi bài dùng flag động |
 | 5 | A | Hủy môi trường bài trước, mở bài Web2SSH đã được triển khai với `8080/http,22/direct`; truy cập HTTP và SSH bằng thông tin cùng môi trường: minh họa nhiều đường truy cập |
@@ -246,7 +246,7 @@ Chuẩn bị một tài khoản admin và hai profile trình duyệt độc lậ
 | Không thấy nút tạo môi trường | Challenge phải là `dynamic_docker`; kiểm tra quyền xem bài và thời gian mở cuộc thi |
 | Môi trường đang thuộc challenge khác | Quay về bài được dẫn trong thông báo, hủy môi trường rồi mở bài mới |
 | `Container creation failed` | Admin kiểm tra image, Swarm node/label, Docker socket, network và FRP theo hướng dẫn cài đặt |
-| Link HTTP hoặc SSH không truy cập được | Kiểm tra host công khai, cổng FRP, cổng bên trong image và service đã khởi động; không dùng `127.0.0.1` của máy chủ cho người chơi ở máy khác |
+| Không kết nối được qua HTTP hoặc SSH | Kiểm tra host công khai, cổng FRP, cổng bên trong image và service đã khởi động; không dùng `127.0.0.1` của máy chủ cho người chơi ở máy khác |
 | `No available ports` | Admin kiểm tra môi trường đang chiếm cổng và dải cổng direct; hủy môi trường demo không còn cần |
 | `Max renewal count exceed` | Đã hết lượt gia hạn; lưu tiến độ cần thiết rồi hủy/tạo lại nếu muốn tiếp tục |
 | Flag đúng nhưng không được chấp nhận | Kiểm tra đúng tài khoản, đúng challenge và đúng môi trường hiện tại; đã tạo lại môi trường thì flag cũ không còn là flag hiện tại; admin kiểm tra danh sách static Flags |

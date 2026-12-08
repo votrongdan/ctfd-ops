@@ -11,14 +11,14 @@ ctfd-ops là một nền tảng tổ chức cuộc thi Capture The Flag (CTF) ho
 
 ### Vấn đề cần giải quyết
 
-Khi tổ chức một cuộc thi CTF ở quy mô lớn (ví dụ: trong trường đại học hoặc sự kiện nội bộ), organizer gặp phải nhiều vấn đề mà CTFd và Whale gốc chưa giải quyết đầy đủ:
+Khi tổ chức một cuộc thi CTF ở quy mô lớn (ví dụ: trong trường đại học hoặc sự kiện nội bộ), ban tổ chức gặp nhiều vấn đề mà CTFd và Whale gốc chưa giải quyết đầy đủ:
 
 - **Tạo tài khoản hàng loạt**: CTFd không có workflow tự động để tạo hàng chục/hàng trăm tài khoản người chơi từ danh sách sinh viên, đồng thời phát credential cho từng người.
-- **Giám sát session**: Không có cơ chế phát hiện hoặc chặn việc chia sẻ tài khoản (nhiều người dùng cùng một account).
+- **Giám sát session**: Không có cơ chế phát hiện hoặc chặn việc chia sẻ tài khoản (nhiều người dùng cùng một tài khoản).
 - **Challenge multi-port**: Bài có cả web và SSH cần hai đường truy cập đến cùng một container. Whale gốc chỉ công bố một cổng cho mỗi môi trường.
-- **Challenge templates**: Không có bộ mẫu chuẩn để challenge author nhanh chóng tạo challenge mới theo các loại lỗ hổng web phổ biến.
+- **Challenge templates**: Không có bộ mẫu chuẩn để người ra đề nhanh chóng tạo challenge mới theo các loại lỗ hổng web phổ biến.
 
-Project này mở rộng CTFd + Whale bằng cách thêm các plugin tùy chỉnh và sửa đổi Whale để giải quyết các vấn đề trên.
+Dự án này mở rộng CTFd + Whale bằng cách thêm các plugin tùy chỉnh và sửa đổi Whale để giải quyết các vấn đề trên.
 
 ---
 
@@ -34,13 +34,13 @@ Project này mở rộng CTFd + Whale bằng cách thêm các plugin tùy chỉn
 │                      CTFd (:8000)                           │
 │  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐ │
 │  │  CTFd-Whale  │  │  Account     │  │  Single Session   │ │
-│  │  (modified)  │  │  Provisioning│  │  Monitor          │ │
+│  │   (đã sửa)   │  │  Provisioning│  │  Monitor          │ │
 │  └──────┬───────┘  └──────────────┘  └───────────────────┘ │
 └─────────┼───────────────────────────────────────────────────┘
           │
    ┌──────▼──────┐     ┌──────────┐     ┌──────────────────┐
-   │   Docker    │     │  FRP     │     │   Challenge      │
-   │   Swarm     │◄───►│  (frps + │◄───►│   Containers     │
+   │   Docker    │     │  FRP     │     │  Container cho   │
+   │   Swarm     │◄───►│  (frps + │◄───►│    challenge     │
    │   Engine    │     │   frpc)  │     │   (per-user)     │
    └─────────────┘     └──────────┘     └──────────────────┘
           │
@@ -52,18 +52,18 @@ Project này mở rộng CTFd + Whale bằng cách thêm các plugin tùy chỉn
 
 ---
 
-## Technology Stack
+## Công nghệ sử dụng
 
 | Thành phần | Công nghệ |
 |---|---|
-| Core Platform | CTFd (Python 3.11, Flask, Gunicorn) |
-| Database | MariaDB 10.11 |
+| Nền tảng chính | CTFd (Python 3.11, Flask, Gunicorn) |
+| Cơ sở dữ liệu | MariaDB 10.11 |
 | Cache | Redis 4 |
-| Container Orchestration | Docker Swarm |
+| Điều phối container | Docker Swarm |
 | Reverse Proxy (CTFd) | Nginx |
-| Reverse Proxy (Challenge containers) | FRP (frps + frpc) |
-| Challenge Deployment | ctfcli |
-| Containerization | Docker (multi-stage build) |
+| Reverse proxy (container của challenge) | FRP (frps + frpc) |
+| Triển khai challenge | ctfcli |
+| Đóng gói bằng container | Docker (multi-stage build) |
 
 ---
 
@@ -75,85 +75,85 @@ Khi người chơi chọn **Launch an instance**, CTFd-Whale tạo một Docker 
 
 ---
 
-### 2. Multi-Port / Multi-Service Challenge *(Modification của Whale)*
+### 2. Challenge nhiều cổng và dịch vụ (Multi-Port / Multi-Service)
 
 **Vấn đề**: CTFd-Whale gốc chỉ hỗ trợ expose một port duy nhất cho mỗi challenge container (thông qua `redirect_type` + `redirect_port`). Điều này ngăn việc triển khai các challenge phức tạp có nhiều dịch vụ (ví dụ: HTTP trên port 8080 và SSH trên port 22 trong cùng một container).
 
-**Giải pháp của project**: Mở rộng Whale bằng cách thêm field `redirect_rules` vào model `DynamicDockerChallenge` và field `ports` (JSON) vào model `WhaleContainer`. Khi `redirect_rules` được cấu hình, Whale sẽ:
+**Giải pháp của dự án**: Mở rộng Whale bằng cách thêm field `redirect_rules` vào model `DynamicDockerChallenge` và field `ports` (JSON) vào model `WhaleContainer`. Khi `redirect_rules` được cấu hình, Whale sẽ:
 
-- Parse danh sách rules (ví dụ: `"8080/http,22/direct"`)
-- Allocate host port riêng cho mỗi direct rule
+- Phân tích danh sách rule (ví dụ: `"8080/http,22/direct"`)
+- Cấp host port riêng cho mỗi direct rule
 - Tạo FRP rule riêng cho từng port
-- Render nhiều access URL/command cho người chơi
+- Hiển thị nhiều URL hoặc lệnh truy cập cho người chơi
 
-Backward compatibility được giữ nguyên: nếu `redirect_rules` trống, flow cũ (`redirect_type` + `redirect_port`) vẫn hoạt động bình thường.
+Để tương thích ngược, khi `redirect_rules` trống, Whale dùng cấu hình `redirect_type` và `redirect_port`.
 
-**Lợi ích**: Challenge author có thể thiết kế challenge chạy nhiều dịch vụ trong cùng một container. Admin không cần cấu hình thủ công. Người chơi thấy nhiều access point trên giao diện.
+**Lợi ích**: Người ra đề có thể thiết kế challenge chạy nhiều dịch vụ trong cùng một container. Admin không cần cấu hình thủ công. Người chơi thấy nhiều đường truy cập trên giao diện.
 
-**Files liên quan**: `models.py` (WhaleContainer.ports, redirect_rules), `utils/routers/frp.py` (FrpRouter.register/unregister/reload/access)
+**Tệp liên quan**: `models.py` (WhaleContainer.ports, redirect_rules), `utils/routers/frp.py` (FrpRouter.register/unregister/reload/access)
 
 ---
 
-### 3. Session Monitoring *(Custom plugin — do project tự phát triển)*
+### 3. Giám sát phiên đăng nhập (Session Monitoring)
 
-**Vấn đề**: Trong CTF nội bộ, việc chia sẻ tài khoản (nhiều người dùng cùng 1 account) là hành vi gian lận phổ biến. CTFd không có cơ chế phát hiện hoặc ngăn chặn điều này.
+**Vấn đề**: Trong CTF nội bộ, việc chia sẻ tài khoản (nhiều người dùng cùng một tài khoản) là hành vi gian lận phổ biến. CTFd không có cơ chế phát hiện hoặc ngăn chặn điều này.
 
-**Giải pháp của project**: Plugin `ctfd-single-session` giám sát session đăng nhập với 2 chế độ:
+**Giải pháp của dự án**: Plugin `ctfd-single-session` do dự án phát triển giám sát session đăng nhập với hai chế độ:
 
 - **Monitoring mode**: Cho phép nhiều session đồng thời nhưng tạo security event khi phát hiện. Admin thấy cảnh báo trên dashboard.
-- **Block mode**: Chỉ cho phép 1 session active tại một thời điểm. Login mới bị từ chối khi đã có session đang hoạt động.
+- **Block mode**: Chỉ cho phép 1 session active tại một thời điểm. Lần đăng nhập mới bị từ chối khi đã có session đang hoạt động.
 
-Plugin hoạt động bằng cách monkey-patch `login_user`/`logout_user` của CTFd để theo dõi session mà không cần sửa CTFd core. Dữ liệu session được lưu trong các bảng riêng trong database của CTFd (bảng `ssm_sessions`, `ssm_events`) và được reconcile với cache để xác định session thực sự active.
+Plugin hoạt động bằng cách monkey-patch `login_user`/`logout_user` của CTFd để theo dõi session mà không cần sửa CTFd core. Dữ liệu session được lưu trong các bảng riêng trong database của CTFd (bảng `ssm_sessions`, `ssm_events`) và được đối chiếu với cache để xác định session thực sự active.
 
-**Lợi ích**: Admin phát hiện gian lận chia sẻ tài khoản. Có thể force logout session hoặc toàn bộ session của một user. Security events có cooldown tránh flood.
+**Lợi ích**: Admin phát hiện gian lận chia sẻ tài khoản. Có thể force logout session hoặc toàn bộ session của một user. Security event có cooldown để tránh ghi sự kiện trùng quá thường xuyên.
 
-**Files liên quan**: `src/CTFd/CTFd/plugins/ctfd-single-session/`
+**Tệp liên quan**: `src/CTFd/CTFd/plugins/ctfd-single-session/`
 
 ---
 
-### 4. Account Provisioning *(Custom plugin — do project tự phát triển)*
+### 4. Cấp phát tài khoản (Account Provisioning)
 
 **Vấn đề**: Khi tổ chức CTF nội bộ (ví dụ: cho lớp học hoặc sự kiện với danh sách người chơi cố định), admin phải tạo tay từng tài khoản. CTFd có chức năng import CSV nhưng không sinh username/password tự động và không xuất credential để phát cho người chơi.
 
-**Giải pháp của project**: Plugin `ctfd-account-provisioning` cung cấp workflow hoàn chỉnh:
+**Giải pháp của dự án**: Plugin `ctfd-account-provisioning` do dự án phát triển cung cấp quy trình sau:
 
-1. Admin upload file CSV chứa 2 cột: **Player ID** và **Name**
-2. Plugin tự động sinh username (chuẩn hóa tên Unicode/tiếng Việt sang ASCII, kết hợp Player ID), password (10 ký tự, cryptographically secure), và email placeholder
-3. Admin xem preview và xác nhận
-4. Plugin tạo tài khoản trong CTFd (sử dụng cùng `UserSchema` mà CTFd dùng)
-5. Admin tải về file `.docx` chứa credential cards để in và phát cho người chơi
+1. Admin tải lên tệp CSV có hai cột **Player ID** và **Name**.
+2. Plugin tự động sinh username (chuẩn hóa tên Unicode/tiếng Việt sang ASCII, kết hợp Player ID), password (10 ký tự, sinh bằng bộ sinh số ngẫu nhiên an toàn về mật mã) và email placeholder.
+3. Admin xem trước và xác nhận.
+4. Plugin tạo tài khoản trong CTFd bằng `UserSchema`.
+5. Admin tải về tệp `.docx` có các phiếu thông tin đăng nhập để in và phát cho người chơi.
 
-**Lợi ích**: Giảm thời gian chuẩn bị từ hàng giờ xuống vài phút. Hỗ trợ tên tiếng Việt. Output credential dạng Word sẵn sàng in. Giao diện hiện tại xuất phiếu Word bằng tiếng Anh.
+**Lợi ích**: Giảm thời gian chuẩn bị từ hàng giờ xuống vài phút. Hỗ trợ tên tiếng Việt. Có thể in phiếu thông tin đăng nhập từ tệp Word. Giao diện hiện tại xuất phiếu Word bằng tiếng Anh.
 
-**Files liên quan**: `src/CTFd/CTFd/plugins/ctfd-account-provisioning/`
+**Tệp liên quan**: `src/CTFd/CTFd/plugins/ctfd-account-provisioning/`
 
 ---
 
-### 5. Challenge Templates *(Custom — do project tự phát triển)*
+### 5. Template cho challenge (Challenge Templates)
 
-**Vấn đề**: Tạo challenge web containerized từ đầu tốn nhiều thời gian. Challenge author phải tự thiết lập Dockerfile, cấu hình flag injection, tương thích với Whale và ctfcli.
+**Vấn đề**: Đóng gói một challenge web thành container từ đầu tốn nhiều thời gian. Người ra đề phải tự thiết lập Dockerfile, cấu hình flag injection, tương thích với Whale và ctfcli.
 
-**Giải pháp của project**: Cung cấp 5 template sẵn sàng (Python/Flask) cho các loại lỗ hổng web phổ biến:
+**Giải pháp của dự án**: Cung cấp 5 template sẵn sàng (Python/Flask) cho các loại lỗ hổng web phổ biến:
 
 | Template | Loại lỗ hổng |
 |---|---|
 | `sqli-flask-sqlite` | SQL Injection |
-| `xss-flask` | Review mã hiển thị và phòng ngừa XSS |
+| `xss-flask` | Rà soát mã hiển thị và phòng ngừa XSS |
 | `idor-flask` | IDOR / Broken Access Control |
 | `ssti-flask` | Server-Side Template Injection |
-| `file-upload-flask` | Mô phỏng thay tài liệu qua upload |
+| `file-upload-flask` | Mô phỏng thay tài liệu qua chức năng tải lên |
 
-Mỗi template bao gồm: `challenge.yml` (metadata cho ctfcli), `Dockerfile`, `src/` (source code ứng dụng), `README.md`, và `solution/` (writeup + solve script).
+Mỗi template bao gồm: `challenge.yml` (metadata cho ctfcli), `Dockerfile`, `src/` (mã nguồn ứng dụng), `README.md`, và `solution/` (writeup + solve script).
 
-Template là blueprint — challenge author copy thư mục, sửa source code, build Docker image, rồi deploy qua ctfcli. Flag không được hardcode; template đọc flag từ biến môi trường `$FLAG` do Whale inject.
+Người ra đề sao chép thư mục template, chỉnh mã nguồn, build Docker image rồi triển khai qua ctfcli. Flag không được hardcode; template đọc flag từ biến môi trường `$FLAG` do Whale truyền vào.
 
 **Lợi ích**: Giảm thời gian tạo challenge mới. Đảm bảo cấu trúc chuẩn và tương thích với Whale + ctfcli. Có solution/writeup đi kèm.
 
-**Files liên quan**: [src/challenge-templates/](src/challenge-templates/README.md)
+**Tệp liên quan**: [src/challenge-templates/](src/challenge-templates/README.md)
 
 ---
 
-## Cấu trúc repository
+## Cấu trúc kho mã nguồn
 
 ```text
 ├── README.md

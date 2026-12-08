@@ -1,4 +1,4 @@
-# Example SQLi Writeup
+# Lời giải Example SQLi
 
 1. **Objective**: Bypass the patient search and extract the hidden flag.
 2. **Vulnerability**: The search box (`patient_name`) is vulnerable to SQL injection because it is interpolated into the query directly.

@@ -1,4 +1,4 @@
-# Solution Writeup
+# Lời giải
 
 1. **Vulnerability**: The search box injects input directly into the SQL query `SELECT name, description FROM products WHERE name LIKE '%{query}%'`.
 2. **Column Count**: Use `' ORDER BY 2-- -` (Works), `' ORDER BY 3-- -` (Fails). The query returns 2 columns.

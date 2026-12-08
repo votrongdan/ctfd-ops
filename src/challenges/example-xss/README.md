@@ -1,6 +1,6 @@
 # Example XSS - Helpdesk
 
-Bài 37 yêu cầu review một thay đổi giao diện trang tra cứu ticket. Người chơi đọc đoạn JavaScript được đề xuất và chọn cách hiển thị mã ticket dưới dạng văn bản.
+Bài 37 yêu cầu rà soát một thay đổi giao diện trang tra cứu ticket. Người chơi đọc đoạn JavaScript được đề xuất và chọn cách hiển thị mã ticket dưới dạng văn bản.
 
 ## Chơi trên CTFd
 

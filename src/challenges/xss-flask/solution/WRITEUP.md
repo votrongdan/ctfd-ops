@@ -1,11 +1,11 @@
-# Greeting template review
+# Đánh giá template Greeting
 
-1. Open the greeting service and follow **Review the earlier implementation**.
-2. The Flask view reads the visitor’s name from the query string. The template filename and the fallback value are constants.
-3. The name appears in the text of an HTML paragraph. Removing the safe filter lets Jinja escape the HTML-sensitive characters in the name.
-4. Select **The name read from the query string** and **Remove the safe filter and use HTML autoescaping**. Submit the review and copy the instance flag into CTFd.
+1. Mở dịch vụ lời chào và chọn **Review the earlier implementation**.
+2. Flask view đọc tên khách truy cập từ query string. Tên tệp template và giá trị fallback đều là hằng số.
+3. Tên xuất hiện trong văn bản của một đoạn HTML. Bỏ filter `safe` để Jinja escape các ký tự có ý nghĩa đặc biệt trong HTML.
+4. Chọn **The name read from the query string** và **Remove the safe filter and use HTML autoescaping**. Gửi bản rà soát rồi nộp flag của instance trên CTFd.
 
-The sample command sends these same two choices to the review form of your running instance.
+Lệnh mẫu gửi hai lựa chọn trên đến biểu mẫu rà soát của instance đang chạy.
 
 ```sh
 python3 solution/solve.py http://localhost:8080

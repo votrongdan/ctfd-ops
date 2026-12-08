@@ -1,6 +1,6 @@
-# Document preview
+# Xem trước tài liệu
 
-Launch the instance from the challenge page in CTFd. The upload form accepts a file in the `resume` field. The preview initially shows **Draft**.
+Khởi chạy instance từ trang challenge trên CTFd. Biểu mẫu tải lên nhận tệp qua trường `resume`. Ban đầu, bản xem trước hiển thị trạng thái **Draft**.
 
 1. Create a plain text file named `layout.txt` containing the single line `APPROVED`.
 2. Upload it from the form, then open **Open document preview**.

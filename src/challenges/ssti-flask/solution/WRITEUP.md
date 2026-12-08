@@ -1,4 +1,4 @@
-# SSTI Writeup
+# Lời giải SSTI
 
 1. **Objective**: Perform Server-Side Template Injection to read the environment variables containing the flag.
 2. **Vulnerability**: The user input in the `name` parameter is formatted directly into an HTML string which is then evaluated by `render_template_string()`.

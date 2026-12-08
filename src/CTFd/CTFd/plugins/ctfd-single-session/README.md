@@ -1,40 +1,40 @@
-# CTFd Single Session Monitor Plugin
+# Plugin CTFd Single Session Monitor
 
-This plugin for CTFd allows administrators to monitor and restrict user accounts to a single concurrent active session, preventing account sharing during a CTF competition.
+Plugin này cho phép quản trị viên giám sát các phiên đăng nhập và giới hạn mỗi tài khoản CTFd chỉ có một phiên hoạt động tại một thời điểm để ngăn chia sẻ tài khoản trong cuộc thi CTF.
 
-## Features
+## Tính năng
 
-*   **Monitoring Mode**: By default, multiple concurrent sessions are allowed, but the plugin records these events. Administrators can view a log of multiple session events to identify potential account sharing without impacting the player's experience.
-*   **Block Mode**: Restricts users to only one active session at a time. If a user logs into an account on a second device while their session on the first device is still active, the new login attempt will be rejected.
-*   **Admin Dashboard**: A dedicated dashboard for administrators to:
-    *   View all currently active user sessions (with IP and User-Agent details).
-    *   Review and resolve security events (e.g., multiple session detections, blocked logins).
-    *   Manually force-logout specific sessions or all sessions for a user.
-*   **Race-Condition Safe**: Uses database-level locks (e.g., `SELECT FOR UPDATE`) to handle simultaneous login attempts securely (on supported databases like MySQL/PostgreSQL).
+- **Monitoring Mode** là chế độ giám sát mặc định. Plugin cho phép đăng nhập đồng thời và ghi nhận các lần phát hiện nhiều phiên. Quản trị viên có thể xem nhật ký để nhận biết dấu hiệu chia sẻ tài khoản mà người chơi vẫn tiếp tục sử dụng hệ thống.
+- **Block Mode** giới hạn mỗi tài khoản ở một phiên hoạt động. Plugin từ chối lần đăng nhập trên thiết bị thứ hai nếu phiên trên thiết bị thứ nhất vẫn hoạt động.
+- **Admin Dashboard** cung cấp các thao tác quản trị sau.
+  - Xem tất cả phiên người dùng đang hoạt động, kèm địa chỉ IP và User-Agent.
+  - Xem và xử lý sự kiện bảo mật, chẳng hạn phát hiện nhiều phiên hoặc chặn đăng nhập.
+  - Buộc đăng xuất từng phiên hoặc tất cả phiên đăng nhập của một người dùng.
+- **Xử lý race condition.** Plugin dùng cơ chế khóa ở tầng cơ sở dữ liệu, chẳng hạn `SELECT FOR UPDATE`, để xử lý an toàn các lượt đăng nhập đồng thời trên cơ sở dữ liệu có hỗ trợ như MySQL hoặc PostgreSQL.
 
-## Installation
+## Cài đặt
 
-The plugin is included in [ctfd-ops](https://github.com/votrongdan/ctfd-ops) at `CTFd/CTFd/plugins/ctfd-single-session/`.
+Plugin có sẵn trong thư mục `CTFd/CTFd/plugins/ctfd-single-session/` của [ctfd-ops](https://github.com/votrongdan/ctfd-ops).
 
-1.  To install it in another CTFd instance, clone `ctfd-ops` and copy the plugin folder into that instance's `CTFd/plugins` directory:
+1.  Để cài vào một instance CTFd khác, clone `ctfd-ops` rồi sao chép thư mục plugin vào thư mục `CTFd/plugins` của instance đó.
     ```bash
     git clone https://github.com/votrongdan/ctfd-ops.git
     cp -r ctfd-ops/CTFd/CTFd/plugins/ctfd-single-session /path/to/CTFd/CTFd/plugins/
     ```
-2.  Restart your CTFd instance for the plugin to be loaded.
+2.  Khởi động lại instance CTFd để hệ thống nạp plugin.
 
-## Configuration
+## Cấu hình
 
-Administrators can configure the plugin via the CTFd Admin Interface by navigating to the **Whale/Plugins** dropdown (or directly through the Admin Menu if registered there), or going to `/plugins/ctfd-single-session/admin/settings`.
+Trong giao diện quản trị CTFd, mở menu **Whale/Plugins** hoặc chọn mục tương ứng trong **Admin Menu** nếu plugin đã đăng ký ở đó. Quản trị viên cũng có thể mở trực tiếp `/plugins/ctfd-single-session/admin/settings`.
 
-*   **Operational Mode**: Choose between Monitoring Mode (default) and Block Mode. Switching to Block Mode will apply immediately to new login attempts.
-*   **Event Cooldown**: Time in seconds to suppress duplicate event generation for a user. Default is 300 seconds (5 minutes).
-*   **Heartbeat Interval**: Frequency in seconds of how often the "last seen" timestamp is updated for a session. Default is 30 seconds.
-*   **Track IP Addresses**: Toggle whether to record the IP address associated with a session.
-*   **Track User Agent**: Toggle whether to record the browser User-Agent associated with a session.
+- **Operational Mode** cho phép chọn Monitoring Mode (mặc định) hoặc Block Mode. Khi chuyển sang Block Mode, chế độ này áp dụng ngay cho các lần đăng nhập mới.
+- **Event Cooldown** đặt thời gian tối thiểu giữa hai sự kiện trùng lặp của cùng một người dùng. Giá trị mặc định là 300 giây (5 phút).
+- **Heartbeat Interval** đặt khoảng thời gian giữa các lần cập nhật mốc `last seen` của phiên. Giá trị mặc định là 30 giây.
+- **Track IP Addresses** bật hoặc tắt ghi nhận địa chỉ IP gắn với phiên.
+- **Track User Agent** bật hoặc tắt ghi nhận User-Agent của trình duyệt gắn với phiên.
 
-## Architecture & Compatibility
+## Kiến trúc và khả năng tương thích
 
-This plugin avoids relying on Python global state and instead tracks active sessions using a combination of CTFd's cache (Redis or Filesystem) and a custom database table (`ssm_sessions`). This makes it fully compatible with multi-worker architectures like Gunicorn.
+Plugin theo dõi các phiên đang hoạt động qua bộ nhớ đệm của CTFd (Redis hoặc Filesystem) và bảng riêng `ssm_sessions` trong cơ sở dữ liệu. Cơ chế này hoạt động độc lập với Python global state và tương thích với kiến trúc multi-worker như Gunicorn.
 
-API tokens are excluded from session monitoring, as they trigger the login flow on every request and are not interactive browser sessions.
+Phạm vi giám sát chỉ gồm các phiên đăng nhập tương tác trên trình duyệt. Các request dùng API token kích hoạt luồng đăng nhập riêng cho từng request.

@@ -4,4 +4,4 @@ Launch the challenge in CTFd and open its Whale URL. The form previews a corpora
 
 The reference client performs the preview step. From this challenge directory run `python3 solution/solve.py INSTANCE_URL` with the URL displayed by Whale.
 
-The simulation expands only the game's named fields in one pass and escapes the result for display. Unknown fields and general expressions stay as text. Whale supplies the stamp through `FLAG`. If that value is missing, requesting the stamp returns HTTP 503.
+Bản mô phỏng chỉ thay thế các trường có tên mà challenge hỗ trợ trong một lượt rồi escape kết quả để hiển thị. Các trường không xác định và biểu thức tùy ý được hiển thị dưới dạng văn bản. Whale cấp mã xác thực qua `FLAG`. Yêu cầu mã xác thực trả về HTTP 503 nếu thiếu giá trị này.

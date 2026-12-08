@@ -1,4 +1,4 @@
-# File Upload Flask Template
+# Template Flask cho challenge tải tệp
 
 Bài mô phỏng va chạm tên tệp trong một kho tài liệu. Khi có hai tài liệu cùng tên, bản mới thay bản cũ. Bản xem trước dùng nội dung của tài liệu `layout.txt` để chọn trạng thái nháp hoặc đã duyệt.
 

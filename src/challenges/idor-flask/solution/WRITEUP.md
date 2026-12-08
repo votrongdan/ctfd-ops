@@ -1,4 +1,4 @@
-# IDOR Writeup
+# Lời giải IDOR
 
 1. **Objective**: View the secret note belonging to the admin.
 2. **Vulnerability**: The endpoint `/note?id=X` retrieves notes based on the `id` parameter without verifying if the requesting user owns that note.

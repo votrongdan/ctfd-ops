@@ -1,45 +1,45 @@
-# CTFd Account Provisioning Plugin
+# Plugin CTFd Account Provisioning
 
-Automate player account creation for offline CTF competitions. Upload a CSV file with player IDs and names → the plugin generates usernames, passwords, imports accounts into CTFd, and produces a printable Word document with login credentials.
+Plugin tự động tạo tài khoản cho người chơi trong các cuộc thi CTF ngoại tuyến. Quản trị viên tải lên tệp CSV chứa mã và họ tên người chơi. Plugin tạo username và mật khẩu, nhập các tài khoản vào CTFd rồi xuất tài liệu Word chứa thông tin đăng nhập để in.
 
-## Features
+## Tính năng
 
-- **Single-upload workflow**: Upload a CSV list of players → preview → confirm → download credentials
-- **Automatic username generation**: Converts Unicode/Vietnamese names to ASCII usernames combined with player ID (e.g., `Nguyễn Văn An` + `P001` → `nguyen_van_an_p001`)
-- **Secure password generation**: Cryptographically secure, human-typeable passwords using Python `secrets`
-- **Duplicate handling**: Automatic numbering for duplicate names (`nguyen_van_an_p001`, `nguyen_van_an_p001_1`)
-- **CTFd-native import**: Uses CTFd's own `UserSchema` validation and database operations
-- **Printable credential cards**: Generates a Word document with bordered cards containing name, username, and password
-- **Bilingual support**: Full Vietnamese and English interface and document generation
-- **Admin-only access**: Secured with CTFd's `@admins_only` decorator and CSRF protection
+- **Chỉ cần tải tệp lên một lần.** Tải danh sách người chơi dạng CSV lên, xem trước, xác nhận rồi tải xuống thông tin đăng nhập.
+- **Tạo username tự động.** Chuyển họ tên Unicode, kể cả tên tiếng Việt, thành chuỗi ASCII rồi kết hợp với mã người chơi. Ví dụ, `Nguyễn Văn An` + `P001` → `nguyen_van_an_p001`.
+- **Tạo mật khẩu an toàn.** Dùng module `secrets` của Python để sinh mật khẩu an toàn về mặt mật mã và dễ nhập bằng tay.
+- **Xử lý username trùng lặp.** Tự động thêm số thứ tự, chẳng hạn `nguyen_van_an_p001` và `nguyen_van_an_p001_1`.
+- **Nhập tài khoản bằng cơ chế của CTFd.** Dùng `UserSchema` để kiểm tra dữ liệu và các thao tác cơ sở dữ liệu của CTFd để lưu tài khoản.
+- **Xuất thẻ thông tin đăng nhập để in.** Tạo tài liệu Word có các thẻ viền riêng, mỗi thẻ ghi họ tên, username và mật khẩu.
+- **Hỗ trợ hai ngôn ngữ.** Giao diện và tài liệu xuất ra có cả tiếng Việt và tiếng Anh.
+- **Giới hạn quyền truy cập cho quản trị viên.** Dùng decorator `@admins_only` của CTFd và cơ chế bảo vệ CSRF.
 
-## Requirements
+## Yêu cầu
 
-- CTFd 3.x (tested with 3.8.6)
+- CTFd 3.x (đã kiểm tra với phiên bản 3.8.6)
 - Python 3.11+
-- Additional Python packages: `python-docx>=1.1.0`
+- Gói Python bổ sung `python-docx>=1.1.0`
 
-## Installation
+## Cài đặt
 
-1. Copy the `ctfd-account-provisioning` directory into `CTFd/CTFd/plugins/`:
+1. Sao chép thư mục `ctfd-account-provisioning` vào `CTFd/CTFd/plugins/`.
 
 ```bash
 cp -r ctfd-account-provisioning /path/to/CTFd/CTFd/plugins/
 ```
 
-2. Install dependencies:
+2. Cài đặt các gói phụ thuộc.
 
 ```bash
 pip install python-docx
 ```
 
-3. Restart CTFd. The plugin will be loaded automatically.
+3. Khởi động lại CTFd để hệ thống tự động nạp plugin.
 
-4. Access the plugin at **Admin Panel → Plugins → Account Provisioning** (or directly at `/plugins/ctfd-account-provisioning/admin`).
+4. Mở plugin qua **Admin Panel → Plugins → Account Provisioning** hoặc truy cập trực tiếp `/plugins/ctfd-account-provisioning/admin`.
 
-## Input CSV Format
+## Định dạng CSV đầu vào
 
-The input file must be a `.csv` file with two columns: **`Player ID`** and **`Name`** (case-insensitive headers):
+Tệp đầu vào phải có đuôi `.csv` và chứa hai cột **`Player ID`** và **`Name`**. Plugin chấp nhận cả chữ hoa lẫn chữ thường trong tên cột.
 
 | Player ID | Name |
 |---|---|
@@ -49,152 +49,154 @@ The input file must be a `.csv` file with two columns: **`Player ID`** and **`Na
 | P004 | John Smith |
 | P005 | Alice Johnson |
 
-A sample file can be generated using:
+Dùng các lệnh sau để tạo tệp mẫu.
 
 ```bash
 cd CTFd/plugins/ctfd-account-provisioning
 python create_sample.py
 ```
 
-### Validation Rules
-- File must be a valid `.csv` file (UTF-8 encoding, BOM supported)
-- Must contain both `Player ID` and `Name` columns
-- Empty rows are ignored
-- Leading/trailing whitespace is trimmed
-- Rows with empty Name or Player ID produce errors
-- Duplicate Player IDs within the file produce errors
+### Quy tắc kiểm tra dữ liệu
 
-## Username Generation
+- Tệp `.csv` phải hợp lệ và dùng mã hóa UTF-8, có thể kèm BOM.
+- Tệp phải chứa cả hai cột `Player ID` và `Name`.
+- Plugin bỏ qua các dòng trống.
+- Plugin loại bỏ khoảng trắng ở đầu và cuối mỗi giá trị.
+- Plugin báo lỗi nếu dòng có ô `Name` hoặc `Player ID` để trống.
+- Plugin báo lỗi nếu một `Player ID` xuất hiện nhiều lần trong cùng tệp.
 
-| Player ID | Display Name | Generated Username |
+## Tạo username
+
+| Mã người chơi | Tên hiển thị | Username được tạo |
 |---|---|---|
 | P001 | Nguyễn Văn An | `nguyen_van_an_p001` |
 | P002 | Đặng Thị Hương | `dang_thi_huong_p002` |
 | P003 | Trần Quốc Việt | `tran_quoc_viet_p003` |
 | P004 | John Smith | `john_smith_p004` |
 
-**Algorithm:**
-1. Replace Vietnamese `đ`/`Đ` → `d`/`D`
-2. Unicode NFKD normalization + remove combining marks
-3. Convert to lowercase
-4. Replace spaces, hyphens, dots → underscores
-5. Remove all non-`[a-z0-9_]` characters
-6. Collapse consecutive underscores
-7. Strip leading/trailing underscores
-8. Append `_{safe_player_id}` (player ID sanitized with same rules)
+### Thuật toán
 
-**Duplicate handling:** If `nguyen_van_an_p001` already exists (in DB or current batch), the plugin appends a counter: `nguyen_van_an_p001_1`, `nguyen_van_an_p001_2`, etc.
+1. Thay `đ` và `Đ` bằng `d` và `D` tương ứng.
+2. Chuẩn hóa Unicode theo NFKD rồi loại bỏ các dấu kết hợp.
+3. Chuyển tất cả chữ cái thành chữ thường.
+4. Thay dấu cách, dấu gạch nối và dấu chấm bằng dấu gạch dưới.
+5. Loại bỏ mọi ký tự ngoài tập `[a-z0-9_]`.
+6. Gộp các dấu gạch dưới liền nhau thành một dấu.
+7. Bỏ dấu gạch dưới ở đầu và cuối chuỗi.
+8. Thêm hậu tố `_{safe_player_id}`, trong đó mã người chơi đã được chuẩn hóa theo cùng quy tắc.
 
-## Password Generation
+Nếu `nguyen_van_an_p001` đã tồn tại trong cơ sở dữ liệu hoặc trong đợt cấp phát hiện tại, plugin thêm số thứ tự như `nguyen_van_an_p001_1`, `nguyen_van_an_p001_2` và tiếp tục theo thứ tự.
 
-- 10 characters, cryptographically secure (`secrets` module)
-- Contains uppercase, lowercase, and digits
-- Excludes ambiguous characters (`0`, `O`, `1`, `l`, `I`) for easy manual entry
-- Each password in a batch is unique
+## Tạo mật khẩu
 
-## How It Uses CTFd's Import Mechanism
+- Mỗi mật khẩu dài 10 ký tự và được tạo an toàn về mặt mật mã bằng module `secrets`.
+- Mật khẩu có chữ hoa, chữ thường và chữ số.
+- Plugin loại bỏ các ký tự dễ nhầm lẫn như `0`, `O`, `1`, `l` và `I` để người chơi dễ nhập bằng tay.
+- Mỗi mật khẩu là duy nhất trong đợt cấp phát.
 
-This plugin reuses the **exact same logic** as CTFd's built-in CSV user import (`CTFd/utils/csv/load_users_csv()`):
+## Sử dụng cơ chế nhập tài khoản của CTFd
 
-1. For each user, creates a dict with `name`, `email`, `password`
-2. Passes it to `UserSchema().load()` for validation
-3. On success, calls `db.session.add()` + `db.session.commit()`
+Plugin dùng lại logic nhập tài khoản từ CSV có sẵn trong CTFd (`CTFd/utils/csv/load_users_csv()`).
 
-The `Users` model automatically hashes passwords via its `@validates('password')` decorator using `bcrypt_sha256`.
+1. Tạo một `dict` có các trường `name`, `email` và `password` cho mỗi người dùng.
+2. Truyền dữ liệu vào `UserSchema().load()` để kiểm tra.
+3. Nếu dữ liệu hợp lệ, gọi `db.session.add()` rồi `db.session.commit()`.
 
-**Why not call `load_users_csv()` directly?** Because that function doesn't provide per-user success/failure tracking with user IDs, which the plugin needs to know exactly which accounts were created for the credential document.
+Model `Users` tự động băm mật khẩu bằng `bcrypt_sha256` thông qua decorator `@validates('password')`.
 
-## Email Handling
+Plugin tự ghi nhận mã người dùng và kết quả nhập của từng tài khoản để chỉ đưa các tài khoản đã tạo thành công vào tài liệu thông tin đăng nhập. Đây là dữ liệu theo dõi riêng của plugin khi dùng lại logic của `load_users_csv()`.
 
-CTFd's `UserSchema` requires a valid email. Since offline competitions typically don't use real emails, the plugin auto-generates placeholder emails:
+## Xử lý địa chỉ email
 
-- Format: `{username}@{domain}` (e.g., `nguyen_van_an_p001@ctf.local`)
-- Domain is configurable in the settings panel (default: `ctf.local`)
-- No real emails are sent
+`UserSchema` của CTFd yêu cầu địa chỉ email hợp lệ. Vì các cuộc thi ngoại tuyến thường không dùng địa chỉ email thật, plugin tự tạo địa chỉ dùng để điền vào trường này.
 
-## Credential Word Document
+- Địa chỉ có dạng `{username}@{domain}`, chẳng hạn `nguyen_van_an_p001@ctf.local`.
+- Có thể đặt tên miền trong bảng cài đặt. Tên miền mặc định là `ctf.local`.
+- Địa chỉ được tạo chỉ dùng làm dữ liệu giữ chỗ.
 
-After account creation, a `.docx` file is generated with printable credential cards:
+## Tài liệu Word chứa thông tin đăng nhập
 
-- Each card contains: player name (Unicode preserved), username, password
-- Cards have borders and clear visual separation
-- Uses Calibri font for Vietnamese diacritics support
-- Usernames shown in green monospace, passwords in red monospace
-- Available in Vietnamese or English
+Sau khi tạo tài khoản, plugin xuất tệp `.docx` chứa các thẻ thông tin đăng nhập có thể in.
 
-## Vietnamese & English Support
+- Mỗi thẻ ghi họ tên người chơi theo nguyên bản Unicode, username và mật khẩu.
+- Các thẻ có đường viền để dễ phân biệt.
+- Tài liệu dùng phông Calibri để hiển thị dấu tiếng Việt.
+- Username hiển thị màu xanh lá và mật khẩu hiển thị màu đỏ, cả hai dùng phông monospace.
+- Có thể xuất tài liệu bằng tiếng Việt hoặc tiếng Anh.
 
-- Admin interface labels, buttons, and messages support both languages
-- Credential document labels support both languages
-- Language is selectable in the settings panel
-- Translation files: `i18n/en.py` and `i18n/vi.py`
+## Hỗ trợ tiếng Việt và tiếng Anh
 
-## Security
+- Nhãn, nút và thông báo trong giao diện quản trị hỗ trợ cả hai ngôn ngữ.
+- Nhãn trong tài liệu thông tin đăng nhập cũng hỗ trợ cả hai ngôn ngữ.
+- Có thể chọn ngôn ngữ trong bảng cài đặt.
+- Các tệp bản dịch là `i18n/en.py` và `i18n/vi.py`.
 
-| Measure | Implementation |
+## Bảo mật
+
+| Biện pháp | Cách triển khai |
 |---|---|
-| Authorization | `@admins_only` on all routes |
-| CSRF | Nonce in forms, `CSRF-Token` header for AJAX |
-| File validation | Extension check + CSV format validation |
-| Password storage | Hashed via bcrypt_sha256 (CTFd's mechanism) |
-| No password logging | Passwords never written to logs |
-| No DB plaintext | Passwords only in memory during request lifecycle |
-| Temp data | Encrypted database storage (Fernet) with TTL expiration; auto-cleanup |
-| File size | 5MB upload limit |
+| Phân quyền | Dùng `@admins_only` trên mọi route |
+| CSRF | Dùng nonce trong biểu mẫu và header `CSRF-Token` cho AJAX |
+| Kiểm tra tệp | Kiểm tra đuôi tệp và định dạng CSV |
+| Lưu mật khẩu | Băm bằng `bcrypt_sha256` theo cơ chế của CTFd |
+| Nhật ký | Loại trừ mật khẩu khỏi nhật ký |
+| Mật khẩu dạng văn bản thuần | Chỉ tồn tại trong bộ nhớ khi xử lý request |
+| Dữ liệu tạm | Lưu trong cơ sở dữ liệu dưới dạng mã hóa Fernet và tự dọn dẹp khi hết TTL |
+| Dung lượng tệp | Giới hạn tải lên 5 MB |
 
-## Testing
+## Kiểm thử
 
-Run tests with pytest from the CTFd root directory:
+Chạy `pytest` từ thư mục gốc của CTFd.
 
 ```bash
-# Username generator and password generator tests (no CTFd context needed)
+# Kiểm thử bộ tạo username và mật khẩu độc lập với CTFd
 pytest CTFd/plugins/ctfd-account-provisioning/tests/test_username_generator.py -v
 pytest CTFd/plugins/ctfd-account-provisioning/tests/test_password_generator.py -v
 
-# CSV parser tests
+# Kiểm thử bộ phân tích CSV
 pytest CTFd/plugins/ctfd-account-provisioning/tests/test_csv_parser.py -v
 
-# Document generator tests
+# Kiểm thử bộ tạo tài liệu
 pytest CTFd/plugins/ctfd-account-provisioning/tests/test_document_generator.py -v
 
-# Import adapter tests (uses mocking)
+# Kiểm thử adapter nhập tài khoản bằng mocking
 pytest CTFd/plugins/ctfd-account-provisioning/tests/test_ctfd_import_adapter.py -v
 
-# All tests
+# Chạy toàn bộ kiểm thử
 pytest CTFd/plugins/ctfd-account-provisioning/tests/ -v
 ```
 
-## Directory Structure
+## Cấu trúc thư mục
 
 ```
 ctfd-account-provisioning/
-├── __init__.py                  # Plugin entry point
-├── config.py                    # Default settings
-├── models.py                    # ProvisioningJob DB model (encrypted storage)
-├── routes.py                    # Admin routes (upload/preview/provision/download)
-├── create_sample.py             # Generate sample CSV
-├── requirements.txt             # Python dependencies
-├── README.md                    # This file
+├── __init__.py                  # Điểm vào của plugin
+├── config.py                    # Cài đặt mặc định
+├── models.py                    # Model ProvisioningJob lưu dữ liệu đã mã hóa
+├── routes.py                    # Route quản trị để tải lên, xem trước, cấp phát và tải xuống
+├── create_sample.py             # Tạo tệp CSV mẫu
+├── requirements.txt             # Các gói Python phụ thuộc
+├── README.md                    # Tệp hướng dẫn này
 ├── services/
 │   ├── __init__.py
-│   ├── csv_parser.py            # Parse .csv input (Player ID + Name)
-│   ├── username_generator.py    # Unicode → ASCII username
-│   ├── password_generator.py    # Secure random passwords
-│   ├── participant_validator.py # Combine and validate data
-│   ├── ctfd_import_adapter.py   # CTFd UserSchema-based import
-│   ├── provisioning_service.py  # Orchestrate workflow
-│   ├── document_generator.py    # Generate .docx credentials
-│   └── storage.py               # Encrypted DB persistence (Fernet + TTL)
+│   ├── csv_parser.py            # Phân tích đầu vào .csv chứa Player ID và Name
+│   ├── username_generator.py    # Tạo username ASCII từ Unicode
+│   ├── password_generator.py    # Tạo mật khẩu ngẫu nhiên an toàn
+│   ├── participant_validator.py # Tổng hợp và kiểm tra dữ liệu
+│   ├── ctfd_import_adapter.py   # Nhập tài khoản qua UserSchema của CTFd
+│   ├── provisioning_service.py  # Điều phối quy trình cấp phát
+│   ├── document_generator.py    # Tạo tệp .docx chứa thông tin đăng nhập
+│   └── storage.py               # Lưu dữ liệu mã hóa trong cơ sở dữ liệu bằng Fernet và TTL
 ├── i18n/
-│   ├── __init__.py              # Translation service
-│   ├── en.py                    # English strings
-│   └── vi.py                    # Vietnamese strings
+│   ├── __init__.py              # Dịch vụ bản địa hóa
+│   ├── en.py                    # Chuỗi tiếng Anh
+│   └── vi.py                    # Chuỗi tiếng Việt
 ├── templates/
 │   └── account_provisioning.html
 ├── assets/
 │   └── provisioning.js
 ├── sample/
-│   └── sample_players.csv       # Generated by create_sample.py
+│   └── sample_players.csv       # Tệp do create_sample.py tạo
 └── tests/
     ├── __init__.py
     ├── test_csv_parser.py
@@ -204,6 +206,6 @@ ctfd-account-provisioning/
     └── test_document_generator.py
 ```
 
-## License
+## Giấy phép
 
-Same as CTFd.
+Dùng cùng giấy phép với CTFd.
