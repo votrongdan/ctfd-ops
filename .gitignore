@@ -1,6 +1,7 @@
 # Local recovery copies can include secrets and database contents.
 /.backups/
 /.agents/
+/.codex/
 
 # Generated Python files and local deployment credentials
 __pycache__/
